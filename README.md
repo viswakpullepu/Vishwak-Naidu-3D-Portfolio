@@ -1,75 +1,66 @@
-# PixelRAG
+# Motion & Visual Intelligence Toolkit
 
-**PixelRAG** is a visual Retrieval-Augmented Generation (RAG) framework developed by researchers at UC Berkeley Sky Computing Lab, BAIR, and Berkeley NLP.
-
-Rather than stripping documents and web pages into plain text chunks—which discards visual layouts, tables, infographics, formulas, and charts—PixelRAG renders documents as screenshot tiles and performs retrieval directly over visual embeddings.
+This workspace and environment are equipped with tools and skills for visual intelligence, retrieval, and programmatic motion design.
 
 ---
 
-## What Was Added
+## 1. PixelRAG (Visual Document RAG & Browsing)
 
-1. **PixelRAG CLI & Libraries (`pixelrag` v0.4.0)**:
-   - `pixelshot`: Fast headless browser renderer to capture URLs, PDFs, and HTML into high-fidelity tiled screenshots.
-   - `pixelrag`: Pipeline tool for chunking, embedding, indexing, and serving visual search indexes.
-   - Core libraries: `pixelrag`, `pixelrag_render`, `pixelrag_embed`, `pixelrag_index`, `pixelrag_serve`.
-2. **Antigravity Skills**:
-   - `pixelrag`: Located at `~/.gemini/config/skills/pixelrag/SKILL.md` (visual document retrieval, hosted search, index serving).
-   - `pixelbrowse`: Located at `~/.gemini/config/skills/pixelbrowse/SKILL.md` (screenshot capture and visual browsing via `pixelshot`).
-3. **Project Files**:
-   - [`pixelrag_client.py`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/pixelrag_client.py): Reusable client for hosted Wikipedia search (`api.pixelrag.ai`) and screenshot tile rendering.
-   - [`quickstart.py`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/quickstart.py): Demo script to test visual search and capture.
-   - [`requirements.txt`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/requirements.txt): Dependency manifest.
+**PixelRAG** is a visual Retrieval-Augmented Generation framework from UC Berkeley Sky Computing Lab / StarTrail. Rather than stripping HTML and documents into plain text, it renders documents into screenshot tiles and retrieves directly over visual embeddings.
 
----
-
-## Quick Usage
-
-### 1. Test Hosted Visual Search (8.28M Wikipedia Articles)
-
-Run the quickstart script:
-```bash
-python quickstart.py "Quantum computing quantum supremacy"
-```
-
-Or run via Python:
-```python
-from pixelrag_client import PixelRAGClient
-
-client = PixelRAGClient()
-hits = client.search("James Webb Space Telescope", n_docs=3)
-for hit in hits:
-    print(f"[{hit['score']:.3f}] {hit['url']} - Tile {hit['tile_index']}")
-```
-
-### 2. Render Webpages or Documents with `pixelshot`
-
-Render any page into screenshot tiles:
-```bash
-# Capture web page (waits for dynamic JS to render)
-pixelshot https://en.wikipedia.org/wiki/Python --output ./tiles --wait-network-idle
-
-# Optimized for AI vision models (tile height 1568px, desktop viewport 1280px)
-pixelshot https://news.ycombinator.com --output ./tiles --tile-height 1568 --viewport-width 1280 --wait-network-idle
-
-# Render a local PDF
-pixelshot document.pdf --output ./tiles
-```
-
-### 3. Pipeline CLI Commands
-
-```bash
-pixelrag chunk        # Chunk documents/tiles
-pixelrag embed        # Embed screenshot images (Qwen-VL)
-pixelrag build-index  # Build searchable vector index
-pixelrag index        # End-to-end indexing pipeline
-pixelrag serve        # Launch local visual search server
-```
+- **Skills**:
+  - [`pixelrag`](file:///C:/Users/vishw/.gemini/config/skills/pixelrag/SKILL.md): Visual document retrieval, hosted 8.28M Wikipedia search, index building and serving.
+  - [`pixelbrowse`](file:///C:/Users/vishw/.gemini/config/skills/pixelbrowse/SKILL.md): Visual webpage capture and reading with `pixelshot`.
+- **CLI Commands**:
+  ```bash
+  pixelshot https://en.wikipedia.org/wiki/Python --output ./tiles --wait-network-idle
+  python quickstart.py "Quantum computing"
+  ```
+- **Files**:
+  - [`pixelrag_client.py`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/pixelrag_client.py)
+  - [`quickstart.py`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/quickstart.py)
+  - [`requirements.txt`](file:///c:/Users/vishw/Documents/antigravity/blissful-davinci/requirements.txt)
 
 ---
 
-## References & Resources
+## 2. fframes (High-Performance Rust Programmatic Video)
 
-- Paper: [PIXELRAG: Web Screenshots Beat Text for Retrieval-Augmented Generation](https://arxiv.org/abs/2606.28344)
-- GitHub: [StarTrail-org/PixelRAG](https://github.com/StarTrail-org/PixelRAG)
-- Live API: [https://api.pixelrag.ai/status](https://api.pixelrag.ai/status)
-- Documentation: [https://pixelrag.ai](https://pixelrag.ai)
+**fframes** is an open-source, GPU-accelerated video framework that builds video compositions in Rust and SVG with FFmpeg encoding and Skia GPU rendering.
+
+- **Skill**:
+  - [`fframes-video`](file:///C:/Users/vishw/.gemini/config/skills/fframes-video/SKILL.md): Creating, animating, previewing, and rendering code-defined videos.
+- **Reference Docs**:
+  - [`references/api.md`](file:///C:/Users/vishw/.gemini/config/skills/fframes-video/references/api.md): Rust API, `svgr!`, timeline macros, shaders.
+  - [`references/design.md`](file:///C:/Users/vishw/.gemini/config/skills/fframes-video/references/design.md): Motion design principles, spring physics, and typographic rules.
+  - [`references/audio.md`](file:///C:/Users/vishw/.gemini/config/skills/fframes-video/references/audio.md): Sound placement, volume staging, and LUFS mastering.
+- **Usage**:
+  ```bash
+  cargo fframes new my-video --format landscape --fps 30 --yes
+  cargo run --release -- preview
+  ```
+
+---
+
+## 3. onetake (Continuous "One-Take" Product Launch Films)
+
+**onetake** by `feitangyuan` is an agent skill for creating continuous, single-camera launch clips (10–30s) and narrated feature demos (~60s). It eliminates the "slideshow problem" with pure-function-of-time HTML compositions, a measured move library (`lib/motion.js`), 180° shutter blur, synthesized audio, and an oracle (`probe.py`) that scores transition continuity.
+
+- **Skill**:
+  - [`onetake`](file:///C:/Users/vishw/.gemini/config/skills/onetake/SKILL.md): Complete protocol for concepting, beat sheeting, motion composition, probe verification, and multi-threaded rendering.
+- **Tools & Scripts**:
+  - `probe.py`: Automated oracle measuring continuity and cadence.
+  - `render.py`: Multi-threaded headless Chromium renderer with real shutter motion blur.
+  - `lib/motion.js`: 39 mathematically measured moves (springs, eases, zoomThrough, iris, ribbon, ripple, camera).
+  - `sfx_palette.py` / `sfx_score.example.py`: Synthesized spatial sound effects and ducking.
+  - `looks/`: Preset palettes and font subsets (Archivo, Geist, Instrument Sans, Fraunces).
+- **Core Workflow**:
+  ```bash
+  # 1. Analyze reference video
+  python <skill>/scripts/analyze_ref.py ref.mp4 --out ana/
+
+  # 2. Check composition continuity and timing with the oracle
+  python <skill>/scripts/probe.py comp.html
+
+  # 3. Render draft or final 4K video with shutter blur and sound
+  python <skill>/scripts/render.py comp.html --out draft.mp4 --sfx sfx.wav
+  ```
