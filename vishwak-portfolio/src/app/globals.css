@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 42 33% 95%;
+    --foreground: 28 9% 9%;
+    --card: 40 38% 98%;
+    --border: 36 22% 85%;
+    --accent: 28 82% 31%;
+  }
+
+  html {
+    background-color: #f6f4ef;
+    color: #181614;
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: #f6f4ef;
+    color: #181614;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom crisp architectural scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #efeae1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c5bba9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #92400e;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
