@@ -115,8 +115,8 @@ function CourtyardPlanter({
         <boxGeometry args={[width + 0.04, 0.035, depth + 0.04]} />
         <meshStandardMaterial color="#2D2A26" metalness={0.45} roughness={0.48} />
       </mesh>
-      <mesh position={[0, 0.39, 0]}>
-        <boxGeometry args={[width - 0.14, 0.04, depth - 0.14]} />
+      <mesh position={[0, 0.398, 0]}>
+        <boxGeometry args={[width - 0.14, 0.045, depth - 0.14]} />
         <meshStandardMaterial color="#3E3226" roughness={0.96} />
       </mesh>
       {[
@@ -279,54 +279,75 @@ export function VillaExterior() {
 
       {/* Soft Architectural Courtyard Lawns Flanking the Reflection Court */}
       <mesh position={[-8.8, -0.21, 14.8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[10.5, 5.4]} />
+        <planeGeometry args={[11.4, 5.4]} />
         <meshStandardMaterial color="#596A4D" roughness={0.94} />
       </mesh>
       <mesh position={[9.8, -0.21, 14.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[9.4, 6.6]} />
+        <planeGeometry args={[10.2, 6.6]} />
         <meshStandardMaterial color="#596A4D" roughness={0.94} />
       </mesh>
 
-      {/* Side Estate Boundary Courtyard Walls (Reimagined Multi-Material Architecture) */}
-      {[
-        { x: -15.85, rotY: Math.PI / 2 },
-        { x: 15.65, rotY: -Math.PI / 2 },
-      ].map((bw, idx) => (
-        <group key={`bw-${idx}`} position={[bw.x, 0, -2.5]}>
-          {/* Bone limewash base wall */}
-          <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.45, 3.45, 35.5]} />
-            <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
+      {/* West Garden Lawn & Terraced Cypress View outside Room 04 Skills & Room 07 Study Windows */}
+      <mesh position={[-17.4, -0.21, -2.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[5.8, 34.0]} />
+        <meshStandardMaterial color="#596A4D" roughness={0.94} />
+      </mesh>
+
+      {/* East Boundary Courtyard Wall + Reimagined Open West Garden Wall */}
+      <group position={[-20.4, 0, -2.5]}>
+        {/* Low Pietra limestone garden plinth so upper blue sky & sunlit trees fill Room 04 & 07 windows */}
+        <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.45, 1.55, 35.5]} />
+          <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
+        </mesh>
+        {/* Terracotta & bronze garden feature wall section only near front arrival court (z > 4.5) */}
+        <mesh position={[0, 1.85, 12.2]} castShadow receiveShadow>
+          <boxGeometry args={[0.48, 2.75, 10.5]} />
+          <meshStandardMaterial map={terracottaLime.map} normalMap={terracottaLime.normalMap} roughness={0.82} />
+        </mesh>
+        {/* Open-spaced architectural teak vertical louvers framing sky & foliage outside 04 Skills window */}
+        {Array.from({ length: 18 }).map((_, li) => (
+          <mesh key={`w-louver-${li}`} position={[0, 2.25, -14.5 + li * 1.1]} castShadow>
+            <boxGeometry args={[0.14, 1.9, 0.08]} />
+            <meshStandardMaterial map={flutedTeak.map} color="#8D623C" roughness={0.62} />
           </mesh>
-          {/* Terracotta-ochre architectural front gallery bay band */}
-          <mesh position={[0, 1.55, 11.2]} receiveShadow>
-            <boxGeometry args={[0.5, 2.3, 6.4]} />
-            <meshStandardMaterial map={terracottaLime.map} normalMap={terracottaLime.normalMap} roughness={0.82} />
-          </mesh>
-          {/* Fluted warm cedar privacy screen insert */}
-          <mesh position={[0, 1.5, 4.2]} receiveShadow>
-            <boxGeometry args={[0.52, 2.9, 5.2]} />
-            <meshStandardMaterial map={flutedTeak.map} normalMap={flutedTeak.normalMap} roughness={0.62} />
-          </mesh>
-          {/* Dark basalt architectural coping cap + champagne bronze inlay */}
-          <mesh position={[0, 3.27, 0]}>
-            <boxGeometry args={[0.58, 0.1, 35.7]} />
-            <meshStandardMaterial color="#282623" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 3.21, 0]}>
-            <boxGeometry args={[0.52, 0.025, 35.6]} />
-            <meshStandardMaterial color="#B88D4E" metalness={0.84} roughness={0.28} />
-          </mesh>
-          {/* Warm perimeter sconce washes */}
-          {[14.2, 6.5, -2.0].map((sz, si) => (
-            <ExteriorSconce
-              key={si}
-              position={[idx === 0 ? 0.27 : -0.27, 1.85, sz]}
-              rotationY={bw.rotY}
-            />
-          ))}
-        </group>
-      ))}
+        ))}
+        <mesh position={[0, 1.35, 0]}>
+          <boxGeometry args={[0.56, 0.08, 35.6]} />
+          <meshStandardMaterial color="#282623" roughness={0.7} />
+        </mesh>
+      </group>
+
+      {/* East Estate Boundary Courtyard Wall */}
+      <group position={[15.65, 0, -2.5]}>
+        <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.45, 3.45, 35.5]} />
+          <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
+        </mesh>
+        <mesh position={[0, 1.55, 11.2]} receiveShadow>
+          <boxGeometry args={[0.5, 2.3, 6.4]} />
+          <meshStandardMaterial map={terracottaLime.map} normalMap={terracottaLime.normalMap} roughness={0.82} />
+        </mesh>
+        <mesh position={[0, 1.5, 4.2]} receiveShadow>
+          <boxGeometry args={[0.52, 2.9, 5.2]} />
+          <meshStandardMaterial map={flutedTeak.map} normalMap={flutedTeak.normalMap} roughness={0.62} />
+        </mesh>
+        <mesh position={[0, 3.27, 0]}>
+          <boxGeometry args={[0.58, 0.1, 35.7]} />
+          <meshStandardMaterial color="#282623" roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 3.21, 0]}>
+          <boxGeometry args={[0.52, 0.025, 35.6]} />
+          <meshStandardMaterial color="#B88D4E" metalness={0.84} roughness={0.28} />
+        </mesh>
+        {[14.2, 6.5, -2.0].map((sz, si) => (
+          <ExteriorSconce
+            key={si}
+            position={[-0.27, 1.85, sz]}
+            rotationY={-Math.PI / 2}
+          />
+        ))}
+      </group>
 
       {/* ==================== REFLECTING POOLS & ANIMATED WATER ==================== */}
       {/* Dark Pietra-Basalt Pool Basins */}
@@ -498,7 +519,7 @@ export function VillaExterior() {
         <meshStandardMaterial map={teak.map} color="#966A43" roughness={0.54} />
       </mesh>
       {[-2.2, 0, 2.2].map((dx, i) => (
-        <ExteriorDownlight key={`foyer-dl-${i}`} position={[dx, 3.32, 5.4]} />
+        <ExteriorDownlight key={`foyer-dl-${i}`} position={[dx, 3.324, 5.4]} />
       ))}
       <ArrivalCanopyLantern position={[-2.45, 3.32, 5.85]} />
       <ArrivalCanopyLantern position={[2.45, 3.32, 5.85]} />
@@ -619,8 +640,8 @@ export function VillaExterior() {
         <boxGeometry args={[13.4, 0.34, 0.42]} />
         <meshStandardMaterial color="#25221E" metalness={0.55} roughness={0.44} />
       </mesh>
-      <mesh position={[2.8, 3.78, 4.48]}>
-        <boxGeometry args={[13.45, 0.032, 0.44]} />
+      <mesh position={[2.8, 3.752, 4.48]}>
+        <boxGeometry args={[13.45, 0.026, 0.44]} />
         <meshStandardMaterial color="#B88D4E" metalness={0.85} roughness={0.26} />
       </mesh>
       {/* Low minimalist Projects terrace balustrade */}
@@ -638,17 +659,36 @@ export function VillaExterior() {
         <boxGeometry args={[10.9, 0.34, 0.44]} />
         <meshStandardMaterial color="#25221E" metalness={0.55} roughness={0.44} />
       </mesh>
-      <mesh position={[-8.95, 3.78, 10.66]}>
-        <boxGeometry args={[10.95, 0.03, 0.46]} />
+      <mesh position={[-8.95, 3.752, 10.66]}>
+        <boxGeometry args={[10.95, 0.026, 0.46]} />
         <meshStandardMaterial color="#B88D4E" metalness={0.85} roughness={0.26} />
       </mesh>
-      {/* Bone & Terracotta Upper Study Side Framing */}
-      <mesh position={[-14.3, 5.71, 4.65]} castShadow receiveShadow>
-        <boxGeometry args={[0.24, 3.38, 11.9]} />
+      {/* Bone & Terracotta Upper Study Side Framing — leaves panoramic West window (z: 4.0..8.6) open */}
+      <mesh position={[-14.3, 5.71, 1.35]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 3.38, 5.3]} />
         <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
       </mesh>
-      <mesh position={[-14.34, 4.5, 4.65]} receiveShadow>
-        <boxGeometry args={[0.28, 0.92, 11.95]} />
+      <mesh position={[-14.3, 5.71, 9.6]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 3.38, 2.0]} />
+        <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
+      </mesh>
+      <mesh position={[-14.32, 4.195, 6.3]} receiveShadow>
+        <boxGeometry args={[0.26, 0.35, 4.65]} />
+        <meshStandardMaterial map={terracottaLime.map} normalMap={terracottaLime.normalMap} roughness={0.82} />
+      </mesh>
+      <mesh position={[-14.32, 7.135, 6.3]} receiveShadow>
+        <boxGeometry args={[0.26, 0.53, 4.65]} />
+        <meshStandardMaterial map={boneLimewash.map} normalMap={boneLimewash.normalMap} roughness={0.84} />
+      </mesh>
+      {/* Slim cedar west brise-soleil louvers across the open window opening */}
+      {Array.from({ length: 9 }).map((_, idx) => (
+        <mesh key={`wb-${idx}`} position={[-14.36, 5.62, 4.25 + idx * 0.5]} castShadow>
+          <boxGeometry args={[0.16, 2.48, 0.048]} />
+          <meshStandardMaterial map={teak.map} color="#966A43" roughness={0.56} />
+        </mesh>
+      ))}
+      <mesh position={[-14.34, 4.5, 1.35]} receiveShadow>
+        <boxGeometry args={[0.28, 0.92, 5.35]} />
         <meshStandardMaterial map={terracottaLime.map} normalMap={terracottaLime.normalMap} roughness={0.82} />
       </mesh>
 
@@ -709,9 +749,9 @@ export function VillaExterior() {
       {/* ==================== REDESIGNED CANTILEVERED ROOF CANOPIES & TEAK SOFFITS ==================== */}
       {[
         { p: [-1.8, 7.6, -0.35] as [number, number, number], s: [26.2, 0.4, 11.0] as [number, number, number] },
-        { p: [4.5, 7.6, -15.75] as [number, number, number], s: [16.6, 0.4, 6.0] as [number, number, number] },
-        { p: [7.55, 7.6, -9.3] as [number, number, number], s: [10.5, 0.4, 6.9] as [number, number, number] },
-        { p: [-8.95, 7.6, 8.22] as [number, number, number], s: [11.7, 0.4, 6.45] as [number, number, number] },
+        { p: [4.5, 7.604, -15.75] as [number, number, number], s: [16.6, 0.4, 6.0] as [number, number, number] },
+        { p: [7.55, 7.596, -9.3] as [number, number, number], s: [10.5, 0.4, 6.82] as [number, number, number] },
+        { p: [-8.95, 7.596, 8.33] as [number, number, number], s: [11.7, 0.4, 6.24] as [number, number, number] },
       ].map((rc, idx) => (
         <group key={`roof-canopy-${idx}`} position={rc.p}>
           {/* Bone-white upper roof slab cap */}
@@ -773,6 +813,10 @@ export function VillaExterior() {
 
       <MediterraneanCypress position={[-14.9, -0.22, 11.2]} scale={1.2} />
       <MediterraneanCypress position={[14.9, -0.22, 15.6]} scale={1.18} />
+      {/* Sunlit Olive & Cypress Garden Grove outside Room 04 Skills & Study Windows */}
+      <CourtyardOliveTree position={[-17.2, -0.22, -10.8]} scale={1.15} />
+      <MediterraneanCypress position={[-17.4, -0.22, -7.2]} scale={1.22} />
+      <MediterraneanCypress position={[-17.1, -0.22, -14.2]} scale={1.12} />
       <AgaveAccent position={[-2.9, -0.22, 15.6]} scale={1.1} />
       <AgaveAccent position={[3.3, -0.22, 15.6]} scale={1.1} />
     </group>

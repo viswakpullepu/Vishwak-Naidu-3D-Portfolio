@@ -660,7 +660,7 @@ export function createArchPlaqueTexture(opts: {
 
   const bg = opts.dark ? "#1B1917" : "#F8F6F1";
   const fg = opts.dark ? "#F6F4EF" : "#181614";
-  const muted = opts.dark ? "#B8AEA0" : "#5C564E";
+  const muted = opts.dark ? "#D2C8B8" : "#443F38";
   const accent = opts.dark ? "#D4A359" : "#92400E";
   const rule = opts.dark ? "#34302C" : "#DED7CA";
 

@@ -121,7 +121,7 @@ export function RoomFloatingTitle({
     <div
       ref={varsHostRef}
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center px-6"
+      className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-center px-6 pt-36 sm:pt-24"
     >
       <Glass
         radius={999}

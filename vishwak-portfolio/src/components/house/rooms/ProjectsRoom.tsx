@@ -269,8 +269,8 @@ function ProjectExhibitionPedestal({
         <meshStandardMaterial color="#C89D54" metalness={0.86} roughness={0.24} />
       </mesh>
 
-      {/* Realistic hardware/symbolic sculpture seated on lowered y=0.81 deck */}
-      <group position={[0, -0.17, 0]} scale={[0.9, 0.9, 0.9]}>
+      {/* Realistic hardware/symbolic sculpture seated flush on y=0.814 brass pedestal deck */}
+      <group position={[0, -0.077, 0]} scale={[0.9, 0.9, 0.9]}>
         <ProjectSculpture type={project.sculptureType} />
       </group>
 
