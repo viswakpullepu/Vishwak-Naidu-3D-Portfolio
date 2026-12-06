@@ -235,7 +235,7 @@ export function ResidenceCanvas({
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      camera={{ fov: 46, near: 0.1, far: 185, position: [6.4, 2.35, 21.8] }}
+      camera={{ fov: 46, near: 0.1, far: 210, position: [7.6, 2.75, 24.4] }}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
@@ -245,16 +245,16 @@ export function ResidenceCanvas({
       onPointerMissed={() => {}}
       className="h-full w-full block"
     >
-      <color attach="background" args={["#EFE8D9"]} />
-      <fog attach="fog" args={["#EDE4D3", 48, 130]} />
+      <color attach="background" args={["#D7E6F2"]} />
+      <fog attach="fog" args={["#E5E1D9", 58, 162]} />
 
       <ArchitecturalEnvironment />
 
-      <hemisphereLight args={["#FBF8F1", "#C6BDAE", 0.84]} />
+      <hemisphereLight args={["#DCEEFF", "#CDBFA8", 0.92]} />
       <directionalLight
-        position={[16, 22, 16]}
-        intensity={1.82}
-        color="#FFF8EC"
+        position={[-5, 16, -26]}
+        intensity={1.65}
+        color="#FFEED6"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -268,6 +268,7 @@ export function ResidenceCanvas({
         shadow-normalBias={0.02}
         shadow-radius={2}
       />
+      <directionalLight position={[14, 18, 22]} intensity={1.15} color="#FFF9F0" />
 
       {/* Balanced luminous ceiling lighting across Ground Level and Upper Level */}
       <pointLight position={[0, 3.1, 0]} intensity={4.0} distance={12} decay={2} color="#FFF3DF" />
