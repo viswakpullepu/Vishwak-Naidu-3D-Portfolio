@@ -173,7 +173,7 @@ export const ROOMS: RoomDefinition[] = [
 // Smooth camera spline across Courtyard -> Ground Wings -> Central Staircase Climb -> Upper Level Wings.
 export const TOUR_WAYPOINTS: TourWaypoint[] = [
   // 00 Entrance Courtyard -> Floating Bridge -> Open Pivot Portal
-  { t: 0.0, position: [6.4, 2.35, 21.8], lookAt: [-0.8, 3.2, 3.6] },
+  { t: 0.0, position: [7.6, 2.75, 24.4], lookAt: [1.0, 3.8, 3.4] },
   { t: 0.032, position: [0.55, 1.72, 10.4], lookAt: [0.0, 1.62, 4.0] },
   { t: 0.072, position: [0.0, 1.65, 4.65], lookAt: [0.0, 1.56, 0.0] },
 
