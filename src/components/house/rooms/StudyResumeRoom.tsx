@@ -28,6 +28,15 @@ interface RoomProps {
   onInspect: (target: InspectionTarget) => void;
 }
 
+const HEAD_TRACK_SCRATCH = {
+  headWorld: new THREE.Vector3(),
+  camRight: new THREE.Vector3(),
+  camUp: new THREE.Vector3(),
+  toCam: new THREE.Vector3(),
+  gazeTarget: new THREE.Vector3(),
+  toGaze: new THREE.Vector3(),
+};
+
 function ArchitectSeatedSculpture({
   onSelect,
 }: {
@@ -36,10 +45,29 @@ function ArchitectSeatedSculpture({
   const [hovered, setHovered] = useState(false);
   const [bustScene, setBustScene] = useState<THREE.Group | null>(null);
   const upperBodyRef = useRef<THREE.Group>(null);
+  const headAccessoriesRef = useRef<THREE.Group>(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const trackingRef = useRef({ torsoYaw: 0, headYaw: 0, headPitch: 0 });
+  const headUniformsRef = useRef({
+    uHeadYaw: { value: 0 },
+    uHeadPitch: { value: 0 },
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+      pointerRef.current.x = Math.max(-1, Math.min(1, (e.clientX / window.innerWidth) * 2 - 1));
+      pointerRef.current.y = Math.max(-1, Math.min(1, -((e.clientY / window.innerHeight) * 2 - 1)));
+    };
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    return () => window.removeEventListener("pointermove", handlePointerMove);
+  }, []);
 
   useEffect(() => {
     let active = true;
     let loadedRoot: THREE.Group | null = null;
+    const headUniforms = headUniformsRef.current;
     const sculptManager = new THREE.LoadingManager();
     const loader = new GLTFLoader(sculptManager);
     const timerId = window.setTimeout(() => {
@@ -67,6 +95,55 @@ function ArchitectSeatedSculpture({
               const mat = obj.material;
               if (mat instanceof THREE.MeshStandardMaterial) {
                 mat.envMapIntensity = 0.48;
+                mat.customProgramCacheKey = () => "vishwak-head-rig-v1";
+                mat.onBeforeCompile = (shader) => {
+                  shader.uniforms.uHeadYaw = headUniforms.uHeadYaw;
+                  shader.uniforms.uHeadPitch = headUniforms.uHeadPitch;
+                  shader.vertexShader = shader.vertexShader
+                    .replace(
+                      "#include <common>",
+                      `#include <common>
+                      uniform float uHeadYaw;
+                      uniform float uHeadPitch;
+                      mat3 vishwakHeadRot(float w) {
+                        float cy = cos(uHeadYaw * w);
+                        float sy = sin(uHeadYaw * w);
+                        float cx = cos(uHeadPitch * w);
+                        float sx = sin(uHeadPitch * w);
+                        mat3 ry = mat3(
+                          cy, 0.0, -sy,
+                          0.0, 1.0, 0.0,
+                          sy, 0.0, cy
+                        );
+                        mat3 rx = mat3(
+                          1.0, 0.0, 0.0,
+                          0.0, cx, sx,
+                          0.0, -sx, cx
+                        );
+                        return ry * rx;
+                      }`
+                    )
+                    .replace(
+                      "#include <beginnormal_vertex>",
+                      `#include <beginnormal_vertex>
+                      float headWeightN = smoothstep(0.325, 0.425, position.y);
+                      if (headWeightN > 0.001) {
+                        objectNormal = vishwakHeadRot(headWeightN) * objectNormal;
+                        #ifdef USE_TANGENT
+                          objectTangent = vishwakHeadRot(headWeightN) * objectTangent;
+                        #endif
+                      }`
+                    )
+                    .replace(
+                      "#include <begin_vertex>",
+                      `#include <begin_vertex>
+                      float headWeightV = smoothstep(0.325, 0.425, position.y);
+                      if (headWeightV > 0.001) {
+                        vec3 neckPivot = vec3(0.0, 0.385, -0.025);
+                        transformed = neckPivot + vishwakHeadRot(headWeightV) * (transformed - neckPivot);
+                      }`
+                    );
+                };
                 mat.needsUpdate = true;
               }
             }
@@ -99,11 +176,66 @@ function ArchitectSeatedSculpture({
     };
   }, []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    if (upperBodyRef.current) {
-      upperBodyRef.current.position.y = Math.sin(t * 1.25) * 0.003;
-      upperBodyRef.current.rotation.y = Math.sin(t * 0.5) * 0.018;
+    const body = upperBodyRef.current;
+    if (!body) return;
+
+    // Continuous living breathing poise
+    body.position.y = Math.sin(t * 1.25) * 0.0028;
+
+    // World position of cervical eye/head focal center
+    body.getWorldPosition(HEAD_TRACK_SCRATCH.headWorld);
+    HEAD_TRACK_SCRATCH.headWorld.y += 1.28;
+
+    // Live camera-basis cursor projection combined with actual camera POV position
+    HEAD_TRACK_SCRATCH.camRight.setFromMatrixColumn(state.camera.matrixWorld, 0).normalize();
+    HEAD_TRACK_SCRATCH.camUp.setFromMatrixColumn(state.camera.matrixWorld, 1).normalize();
+
+    HEAD_TRACK_SCRATCH.toCam.copy(state.camera.position).sub(HEAD_TRACK_SCRATCH.headWorld);
+    const camDist = Math.max(1.2, HEAD_TRACK_SCRATCH.toCam.length());
+    const lateralSpan = Math.min(3.4, camDist * 0.44);
+    const verticalSpan = Math.min(2.1, camDist * 0.26);
+
+    HEAD_TRACK_SCRATCH.gazeTarget
+      .copy(state.camera.position)
+      .addScaledVector(HEAD_TRACK_SCRATCH.camRight, pointerRef.current.x * lateralSpan)
+      .addScaledVector(HEAD_TRACK_SCRATCH.camUp, pointerRef.current.y * verticalSpan);
+
+    HEAD_TRACK_SCRATCH.toGaze.copy(HEAD_TRACK_SCRATCH.gazeTarget).sub(HEAD_TRACK_SCRATCH.headWorld);
+
+    // Track viewer from doorway approach, across room, and following pointer cursor
+    // When viewer is behind the chair downstairs (y < 3.6 and z > 9), soften back to forward study pose + cursor gaze
+    const inStudyHemisphere = state.camera.position.y > 3.2 && HEAD_TRACK_SCRATCH.toGaze.z < 1.2;
+    const forwardZ = inStudyHemisphere ? Math.max(0.75, -HEAD_TRACK_SCRATCH.toGaze.z) : 3.2;
+    const lateralX = inStudyHemisphere ? HEAD_TRACK_SCRATCH.toGaze.x : pointerRef.current.x * 1.6;
+    const verticalY = inStudyHemisphere ? HEAD_TRACK_SCRATCH.toGaze.y : pointerRef.current.y * 0.8 + 0.12;
+
+    const rawYaw = Math.atan2(-lateralX, forwardZ);
+    const rawPitch = Math.atan2(verticalY, Math.hypot(lateralX, forwardZ));
+
+    // Subtle continuous living micro-motion layered gently on top of POV+cursor lock
+    const microYaw = Math.sin(t * 0.65) * 0.016;
+    const microPitch = Math.cos(t * 0.9) * 0.012;
+
+    const totalYaw = THREE.MathUtils.clamp(rawYaw + microYaw, -1.14, 1.14);
+    const totalPitch = THREE.MathUtils.clamp(rawPitch + microPitch, -0.26, 0.34);
+
+    const torsoTargetYaw = THREE.MathUtils.clamp(totalYaw * 0.24, -0.26, 0.26);
+    const headTargetYaw = THREE.MathUtils.clamp(totalYaw - torsoTargetYaw, -0.92, 0.92);
+
+    const tr = trackingRef.current;
+    tr.torsoYaw = THREE.MathUtils.damp(tr.torsoYaw, torsoTargetYaw, 6.2, dt);
+    tr.headYaw = THREE.MathUtils.damp(tr.headYaw, headTargetYaw, 8.5, dt);
+    tr.headPitch = THREE.MathUtils.damp(tr.headPitch, totalPitch, 8.5, dt);
+
+    body.rotation.y = tr.torsoYaw;
+    headUniformsRef.current.uHeadYaw.value = tr.headYaw;
+    headUniformsRef.current.uHeadPitch.value = -tr.headPitch;
+
+    if (headAccessoriesRef.current) {
+      headAccessoriesRef.current.rotation.set(tr.headPitch, tr.headYaw, 0, "YXZ");
     }
   });
 
@@ -200,17 +332,19 @@ function ArchitectSeatedSculpture({
           <meshStandardMaterial color={blazerHex} roughness={0.8} />
         </mesh>
 
-        {/* Two Slim Black Acetate Wayfarer Temple Arms tucking neatly behind ears */}
-        {[-0.092, 0.092].map((tx, ti) => (
-          <mesh
-            key={`temple-arm-${ti}`}
-            position={[tx, 1.27, 0.035]}
-            rotation={[-0.05, ti === 0 ? -0.04 : 0.04, 0]}
-          >
-            <boxGeometry args={[0.006, 0.01, 0.1]} />
-            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.05} />
-          </mesh>
-        ))}
+        {/* Two Slim Black Acetate Wayfarer Temple Arms locked cleanly to the turning neck pivot */}
+        <group ref={headAccessoriesRef} position={[0, 1.171, 0.067]}>
+          {[-0.092, 0.092].map((tx, ti) => (
+            <mesh
+              key={`temple-arm-${ti}`}
+              position={[tx, 0.099, -0.032]}
+              rotation={[-0.05, ti === 0 ? -0.04 : 0.04, 0]}
+            >
+              <boxGeometry args={[0.006, 0.01, 0.1]} />
+              <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.05} />
+            </mesh>
+          ))}
+        </group>
 
         {/* Watertight Depth-Sculpted Crossed-Arms 3D Bust Mesh Generated from Portrait */}
         {bustScene && (
