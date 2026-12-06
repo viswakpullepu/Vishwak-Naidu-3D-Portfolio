@@ -11,6 +11,7 @@ import { InspectionDrawer } from "@/components/ui/InspectionDrawer";
 import { EditorialOverview } from "@/components/ui/EditorialOverview";
 import { LoadingCurtain } from "@/components/ui/LoadingCurtain";
 import { RoomFloatingTitle } from "@/components/ui/RoomFloatingTitle";
+import { ScrollExperiencePrompt } from "@/components/ui/ScrollExperiencePrompt";
 
 const ResidenceCanvas = dynamic(
   () => import("@/components/house/ResidenceCanvas").then((m) => m.ResidenceCanvas),
@@ -271,6 +272,12 @@ export default function HomePage() {
           <RoomFloatingTitle
             scrollProgressRef={scrollProgressRef}
             hidden={curtainVisible || inspectTarget !== null}
+          />
+
+          <ScrollExperiencePrompt
+            scrollProgressRef={scrollProgressRef}
+            hidden={curtainVisible || inspectTarget !== null}
+            onBeginTour={() => handleJumpToRoom("foyer")}
           />
 
           <LoadingCurtain
