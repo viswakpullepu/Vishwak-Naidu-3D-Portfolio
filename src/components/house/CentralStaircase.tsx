@@ -129,14 +129,14 @@ function StaircasePhotoFrame({
         />
       </mesh>
 
-      {/* Warm museum matboard */}
-      <mesh position={[0, 0, 0.029]}>
+      {/* Warm museum matboard (stepped proud of brass liner to prevent Z-fighting) */}
+      <mesh position={[0, 0, 0.0315]}>
         <planeGeometry args={[outerW - 0.12, outerH - 0.12]} />
         <meshStandardMaterial color="#F6F2E9" roughness={0.84} />
       </mesh>
 
       {/* High-resolution mounted photograph */}
-      <mesh position={[0, 0, 0.032]}>
+      <mesh position={[0, 0, 0.0355]}>
         <planeGeometry args={[outerW - 0.24, outerH - 0.24]} />
         <meshStandardMaterial
           map={photoTex ?? labelTex}

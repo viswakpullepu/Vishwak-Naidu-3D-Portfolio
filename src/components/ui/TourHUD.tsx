@@ -83,6 +83,7 @@ export const TourHUD = memo(function TourHUD({
           <button
             type="button"
             onClick={onToggleSound}
+            aria-pressed={soundEnabled}
             aria-label={soundEnabled ? "Mute acoustic sound" : "Enable acoustic sound"}
             title={soundEnabled ? "Mute UI acoustics" : "Enable subtle UI acoustics"}
             className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#DED6C8] bg-[#FAF8F3]/95 text-[#44403C] shadow-sm transition hover:border-[#92400E] hover:text-[#92400E] active:scale-[0.98]"

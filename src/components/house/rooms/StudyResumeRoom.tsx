@@ -66,7 +66,7 @@ function ArchitectSeatedSculpture({
               obj.receiveShadow = true;
               const mat = obj.material;
               if (mat instanceof THREE.MeshStandardMaterial) {
-                mat.envMapIntensity = 0.72;
+                mat.envMapIntensity = 0.48;
                 mat.needsUpdate = true;
               }
             }
@@ -488,22 +488,39 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         </group>
       </group>
 
-      {/* Built-In Architectural Walnut Bookcases */}
+      {/* Built-In Architectural Walnut Bookcases (true recessed shelves clear of back panel to prevent Z-fighting) */}
       {[-12.4, -5.6].map((bx, bIdx) => (
         <group key={bIdx} position={[bx, 0, 11.17]}>
-          <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
-            <boxGeometry args={[2.3, 2.7, 0.42]} />
+          {/* Solid rear backing panel */}
+          <mesh position={[0, 1.35, 0.175]} receiveShadow>
+            <boxGeometry args={[2.3, 2.7, 0.05]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.48} />
+          </mesh>
+          {/* Left & Right side uprights */}
+          {[-1.11, 1.11].map((sx, sUi) => (
+            <mesh key={`side-${sUi}`} position={[sx, 1.35, -0.015]} castShadow receiveShadow>
+              <boxGeometry args={[0.08, 2.7, 0.36]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.46} />
+            </mesh>
+          ))}
+          {/* Top crown & bottom plinth */}
+          <mesh position={[0, 2.66, -0.015]} castShadow>
+            <boxGeometry args={[2.3, 0.08, 0.36]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.46} />
+          </mesh>
+          <mesh position={[0, 0.06, -0.015]} receiveShadow>
+            <boxGeometry args={[2.3, 0.12, 0.36]} />
             <meshStandardMaterial map={walnut.map} roughness={0.48} />
           </mesh>
           {[0.55, 1.15, 1.75, 2.3].map((sy, sIdx) => (
-            <group key={sIdx} position={[0, sy, -0.06]}>
-              <mesh position={[0, -0.03, 0]}>
-                <boxGeometry args={[2.16, 0.035, 0.36]} />
+            <group key={sIdx} position={[0, sy, -0.02]}>
+              <mesh position={[0, -0.03, 0]} receiveShadow>
+                <boxGeometry args={[2.14, 0.035, 0.33]} />
                 <meshStandardMaterial color="#6A4D38" roughness={0.46} />
               </mesh>
               {Array.from({ length: 7 }).map((_, k) => (
-                <mesh key={k} position={[-0.78 + k * 0.24, 0.14, -0.04]}>
-                  <boxGeometry args={[0.11, 0.24 + ((k + sIdx) % 3) * 0.035, 0.22]} />
+                <mesh key={k} position={[-0.78 + k * 0.24, 0.14, -0.015]}>
+                  <boxGeometry args={[0.11, 0.24 + ((k + sIdx) % 3) * 0.035, 0.21]} />
                   <meshStandardMaterial
                     color={bookColors[(k + sIdx + bIdx) % bookColors.length]}
                     roughness={0.84}

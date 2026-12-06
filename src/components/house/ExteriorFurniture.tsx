@@ -198,9 +198,9 @@ export function PoolsidePergolaLounge() {
             roughness={0.78}
           />
         </mesh>
-        {/* Warm teak inlaid platform center */}
-        <mesh position={[-0.15, 0.028, -0.3]} receiveShadow>
-          <boxGeometry args={[4.5, 0.012, 3.6]} />
+        {/* Warm teak inlaid platform extending cleanly beneath both lounge chairs */}
+        <mesh position={[-0.02, 0.028, 0.0]} receiveShadow>
+          <boxGeometry args={[5.35, 0.012, 4.35]} />
           <meshStandardMaterial map={teak.map} color="#9C7048" roughness={0.58} />
         </mesh>
         {/* Subtle submerged warm edge glow bar along front water border */}
@@ -465,7 +465,7 @@ export function UpperRoofTerraceLounge() {
       {[
         { x: 10.35, z: 2.75, cypress: false },
         { x: 14.75, z: 2.75, cypress: true },
-        { x: 14.75, z: -4.4, cypress: true },
+        { x: 14.75, z: -4.15, cypress: true },
       ].map((pl, idx) => (
         <group key={`roof-pl-${idx}`} position={[pl.x, 0.025, pl.z]}>
           <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
