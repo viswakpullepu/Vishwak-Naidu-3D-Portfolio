@@ -332,18 +332,27 @@ function ArchitectSeatedSculpture({
           <meshStandardMaterial color={blazerHex} roughness={0.8} />
         </mesh>
 
-        {/* Two Slim Black Acetate Wayfarer Temple Arms locked cleanly to the turning neck pivot */}
+        {/* Two Original Slim Black Acetate Temple Arms anchored directly from painted frame hinges to ears */}
         <group ref={headAccessoriesRef} position={[0, 1.171, 0.067]}>
-          {[-0.092, 0.092].map((tx, ti) => (
-            <mesh
-              key={`temple-arm-${ti}`}
-              position={[tx, 0.099, -0.032]}
-              rotation={[-0.05, ti === 0 ? -0.04 : 0.04, 0]}
-            >
-              <boxGeometry args={[0.006, 0.01, 0.1]} />
-              <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.05} />
-            </mesh>
-          ))}
+          {/* Left temple arm: hinge lug (0.0586, 0.1154, -0.0767) -> temple -> upper ear (0.096, 0.105, -0.014) */}
+          <mesh position={[0.068, 0.113, -0.068]} rotation={[0.08, 0.85, 0]}>
+            <boxGeometry args={[0.0055, 0.0085, 0.026]} />
+            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.08} />
+          </mesh>
+          <mesh position={[0.087, 0.109, -0.037]} rotation={[0.14, 0.36, 0]}>
+            <boxGeometry args={[0.0055, 0.0085, 0.05]} />
+            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.08} />
+          </mesh>
+
+          {/* Right temple arm: hinge lug (-0.0518, 0.1154, -0.0821) -> temple -> upper ear (-0.096, 0.105, -0.014) */}
+          <mesh position={[-0.065, 0.113, -0.07]} rotation={[0.08, -0.82, 0]}>
+            <boxGeometry args={[0.0055, 0.0085, 0.032]} />
+            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.08} />
+          </mesh>
+          <mesh position={[-0.087, 0.109, -0.037]} rotation={[0.14, -0.36, 0]}>
+            <boxGeometry args={[0.0055, 0.0085, 0.052]} />
+            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.08} />
+          </mesh>
         </group>
 
         {/* Watertight Depth-Sculpted Crossed-Arms 3D Bust Mesh Generated from Portrait */}
