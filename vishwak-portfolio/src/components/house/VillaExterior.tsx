@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -48,9 +48,15 @@ function getSkyGradientTexture(): THREE.CanvasTexture {
 function SkyDome() {
   const skyTex = useMemo(() => getSkyGradientTexture(), []);
 
+  useEffect(() => {
+    return () => {
+      skyTex.dispose();
+    };
+  }, [skyTex]);
+
   return (
     <mesh position={[0, 2, -2]}>
-      <sphereGeometry args={[128, 32, 24]} />
+      <sphereGeometry args={[128, 24, 18]} />
       <meshBasicMaterial map={skyTex} side={THREE.BackSide} fog={false} depthWrite={false} />
     </mesh>
   );
@@ -150,7 +156,6 @@ function CourtyardPlanter({ x, y = 0.0, z }: { x: number; y?: number; z: number 
           key={idx}
           position={leaf.pos}
           scale={[leaf.sx, leaf.sy, leaf.sx * 0.9]}
-          castShadow
           receiveShadow
         >
           <dodecahedronGeometry args={[leaf.r, 1]} />
@@ -212,7 +217,6 @@ function CourtyardOliveTree({
           key={idx}
           position={c.pos}
           scale={[c.sx, c.sy, c.sx * 0.92]}
-          castShadow
           receiveShadow
         >
           <dodecahedronGeometry args={[c.r, 1]} />
@@ -296,12 +300,12 @@ export function VillaExterior() {
     { z: 7.3, y: -0.02 },
   ];
 
-  // Second-story bronze glazing mullions along front gallery wall (z = 4.34)
-  const upperGalleryMullions = [-12.2, -9.6, -7.0, -4.4, -1.8, 0.8, 3.4, 6.0, 9.0];
+  // Second-story bronze glazing mullions along front gallery wall (06 Projects: x = -3.8..9.45, z = 4.38)
+  const upperGalleryMullions = [-3.72, -1.2, 1.4, 4.0, 6.6, 9.35];
 
-  // Architectural cedar brise-soleil louvers across Left Study Upper Loft (z = 10.55)
-  const briseSoleilX = Array.from({ length: 19 }, (_, idx) => -12.3 + idx * 0.44);
-  const briseSoleilSideZ = Array.from({ length: 12 }, (_, idx) => 4.85 + idx * 0.48);
+  // Architectural cedar brise-soleil louvers across Left Study Upper Loft (z = 10.65 & x = -3.65)
+  const briseSoleilX = Array.from({ length: 22 }, (_, idx) => -13.6 + idx * 0.45);
+  const briseSoleilSideZ = Array.from({ length: 12 }, (_, idx) => 4.65 + idx * 0.5);
 
   // Pergola timber rafters over Right Courtyard Reflecting Pool
   const pergolaRafterX = Array.from({ length: 14 }, (_, idx) => 4.35 + idx * 0.56);
@@ -516,11 +520,11 @@ export function VillaExterior() {
 
       {/* ==================== RIGHT COURTYARD TIMBER PERGOLA PAVILION ==================== */}
       <group>
-        {/* 4 Travertine pier plinths + dark anodized bronze posts clear of Room 02 picture window */}
+        {/* 4 Travertine pier plinths + dark anodized bronze posts (front-left column cantilevered clear of entrance plaque sightlines) */}
         {[
           [4.2, 4.55],
           [11.4, 4.55],
-          [4.2, 10.35],
+          [6.2, 10.35],
           [11.4, 10.35],
         ].map(([px, pz], idx) => (
           <group key={`pergola-col-${idx}`} position={[px, 0, pz]}>
@@ -751,175 +755,120 @@ export function VillaExterior() {
         </mesh>
       </group>
 
-      {/* ==================== SECOND-STORY MODERNIST VILLA PAVILION (y = 3.84..7.22) ==================== */}
+      {/* ==================== SECOND-STORY MODERNIST VILLA PAVILION (y = 3.84..7.82) ==================== */}
       <group>
-        {/* 1. Upper Living & Gallery Pavilion Slab (y = 3.845..4.02) */}
-        <mesh position={[-1.6, 3.93, -0.3]} castShadow receiveShadow>
-          <boxGeometry args={[22.8, 0.17, 9.6]} />
+        {/* 1. Upper Projects Pavilion Structural Deck (x: -3.8..9.6, z: -4.2..4.5, stops clear of Stair Skylight Well) */}
+        <mesh position={[2.9, 3.93, 0.15]} castShadow receiveShadow>
+          <boxGeometry args={[13.4, 0.17, 8.75]} />
           <meshStandardMaterial map={limestone.map} roughness={0.68} />
         </mesh>
-        <mesh position={[-1.6, 3.93, 4.52]}>
-          <boxGeometry args={[22.9, 0.19, 0.06]} />
+        <mesh position={[2.9, 3.93, 4.54]}>
+          <boxGeometry args={[13.5, 0.19, 0.06]} />
           <meshStandardMaterial color="#272421" metalness={0.66} roughness={0.34} />
         </mesh>
 
-        {/* Warm Textured Second-Story Interior Gallery Backdrop & Architectural Silhouettes */}
-        <mesh position={[-1.6, 5.4, 2.25]}>
-          <boxGeometry args={[21.4, 2.74, 0.16]} />
-          <meshStandardMaterial
-            color="#CFC1AE"
-            emissive="#FFE7C4"
-            emissiveIntensity={0.22}
-            roughness={0.82}
-          />
-        </mesh>
-        {/* Warm Fluted Walnut Feature Panel & Gallery Art Silhouettes inside Upper Pavilion */}
-        <mesh position={[1.4, 5.4, 2.36]}>
-          <boxGeometry args={[6.4, 2.66, 0.05]} />
-          <meshStandardMaterial map={flutedWalnut.map} normalMap={flutedWalnut.normalMap} roughness={0.5} />
-        </mesh>
-        <mesh position={[-6.4, 5.55, 2.36]}>
-          <boxGeometry args={[2.1, 1.45, 0.04]} />
-          <meshStandardMaterial color="#382F29" roughness={0.45} />
-        </mesh>
-        <mesh position={[-6.4, 5.55, 2.39]}>
-          <planeGeometry args={[1.9, 1.25]} />
-          <meshStandardMaterial color="#EFE7D8" roughness={0.78} />
-        </mesh>
-        {/* Warm Upper Interior Cove Glow Beam */}
-        <mesh position={[-1.6, 6.66, 3.3]}>
-          <boxGeometry args={[21.2, 0.08, 1.4]} />
-          <meshStandardMaterial color="#FFF7E6" emissive="#FFE5BC" emissiveIntensity={1.15} />
-        </mesh>
-        {/* Low Oiled Walnut Upper Credenza & Sculptural Lamp Silhouettes */}
-        <mesh position={[2.2, 4.38, 3.05]} castShadow>
-          <boxGeometry args={[4.4, 0.72, 0.56]} />
-          <meshStandardMaterial map={walnut.map} roughness={0.44} />
-        </mesh>
-        <mesh position={[-5.2, 4.42, 3.05]} castShadow>
-          <boxGeometry args={[3.2, 0.78, 0.56]} />
-          <meshStandardMaterial map={walnut.map} roughness={0.44} />
-        </mesh>
-        {[-7.2, 4.8, 7.6].map((lx, idx) => (
-          <group key={`upper-lamp-${idx}`} position={[lx, 4.02, 3.25]}>
-            <mesh position={[0, 0.78, 0]}>
-              <cylinderGeometry args={[0.02, 0.025, 1.56, 10]} />
-              <meshStandardMaterial color="#C89D54" metalness={0.85} roughness={0.25} />
-            </mesh>
-            <mesh position={[0, 1.62, 0]}>
-              <sphereGeometry args={[0.17, 16, 16]} />
-              <meshStandardMaterial color="#FFF6E4" emissive="#FFE0AC" emissiveIntensity={1.5} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* Second-Story End Structural Piers */}
-        <mesh position={[-12.6, 5.4, 0.0]} castShadow receiveShadow>
-          <boxGeometry args={[0.76, 2.78, 8.9]} />
+        {/* Second-Story End Structural Piers (flanking 06 Greatest Projects glass pavilion) */}
+        <mesh position={[-3.8, 5.71, 4.38]} castShadow receiveShadow>
+          <boxGeometry args={[0.24, 3.38, 0.24]} />
           <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.68} />
         </mesh>
-        <mesh position={[9.45, 5.4, -0.3]} castShadow receiveShadow>
-          <boxGeometry args={[0.72, 2.78, 9.5]} />
+        <mesh position={[9.65, 5.71, -0.3]} castShadow receiveShadow>
+          <boxGeometry args={[0.45, 3.38, 9.5]} />
           <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.68} />
         </mesh>
 
-        {/* Panoramic Floor-to-Ceiling Bronze Curtain Wall Glass & Mullions (z = 4.34) */}
-        <mesh position={[-1.6, 5.4, 4.34]}>
-          <boxGeometry args={[21.4, 2.72, 0.032]} />
-          <meshPhysicalMaterial
-            color="#DCE6EA"
-            transparent
-            opacity={0.34}
-            roughness={0.08}
-            reflectivity={0.94}
-            metalness={0.12}
-          />
-        </mesh>
+        {/* Panoramic Floor-to-Ceiling Exterior Bronze Mullions framing real Upper Projects Salon */}
         {upperGalleryMullions.map((mx, idx) => (
-          <mesh key={`u-mullion-${idx}`} position={[mx, 5.4, 4.36]} castShadow>
-            <boxGeometry args={[0.08, 2.76, 0.1]} />
+          <mesh key={`u-mullion-${idx}`} position={[mx, 5.71, 4.38]}>
+            <boxGeometry args={[0.085, 3.38, 0.11]} />
             <meshStandardMaterial color="#272421" metalness={0.72} roughness={0.3} />
           </mesh>
         ))}
-        {/* Horizontal bronze transom mid-rail across panoramic gallery */}
-        <mesh position={[-1.6, 4.08, 4.36]}>
-          <boxGeometry args={[21.6, 0.08, 0.1]} />
+        {/* Horizontal bronze transom sill & head rails across panoramic gallery */}
+        <mesh position={[2.8, 4.08, 4.38]}>
+          <boxGeometry args={[13.3, 0.09, 0.11]} />
+          <meshStandardMaterial color="#272421" metalness={0.72} roughness={0.3} />
+        </mesh>
+        <mesh position={[2.8, 7.36, 4.38]}>
+          <boxGeometry args={[13.3, 0.09, 0.11]} />
           <meshStandardMaterial color="#272421" metalness={0.72} roughness={0.3} />
         </mesh>
 
-        {/* 2. Left Cantilevered Upper Study Loft + Architectural Cedar Brise-Soleil Fins (x: -14.4..-3.8, z: 4.4..10.7) */}
-        {/* Cantilevered Floor Slab */}
-        <mesh position={[-9.1, 3.93, 7.55]} castShadow receiveShadow>
-          <boxGeometry args={[10.8, 0.17, 6.45]} />
+        {/* 2. Left Cantilevered Upper Study Loft + Architectural Cedar Brise-Soleil Fins */}
+        <mesh position={[-8.95, 3.93, 4.65]} castShadow receiveShadow>
+          <boxGeometry args={[10.95, 0.17, 11.9]} />
           <meshStandardMaterial map={limestone.map} roughness={0.68} />
         </mesh>
-        <mesh position={[-9.1, 3.93, 10.79]}>
-          <boxGeometry args={[10.86, 0.19, 0.06]} />
+        <mesh position={[-8.95, 3.93, 10.6]}>
+          <boxGeometry args={[11.02, 0.19, 0.06]} />
           <meshStandardMaterial color="#272421" metalness={0.66} roughness={0.34} />
         </mesh>
-        {/* Solid structural west masonry blade wall (x = -13.6) */}
-        <mesh position={[-13.55, 5.4, 7.5]} castShadow receiveShadow>
-          <boxGeometry args={[1.65, 2.78, 6.3]} />
+        {/* Exterior travertine blade cladding flush outside -14.2 Study West Wall */}
+        <mesh position={[-14.34, 5.71, 4.65]} castShadow receiveShadow>
+          <boxGeometry args={[0.24, 3.38, 12.1]} />
           <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.68} />
         </mesh>
-        {/* Backlit Studio Glazing inside Brise-Soleil Loggia */}
-        <mesh position={[-8.3, 5.4, 9.75]}>
-          <boxGeometry args={[8.9, 2.68, 0.04]} />
-          <meshPhysicalMaterial
-            color="#DCE6EA"
-            transparent
-            opacity={0.38}
-            roughness={0.08}
-            reflectivity={0.92}
-          />
+        {/* Exterior honed travertine backing on Study South Wall framing real interior Bookcases */}
+        <mesh position={[-8.95, 5.71, 10.56]} castShadow receiveShadow>
+          <boxGeometry args={[10.55, 3.38, 0.06]} />
+          <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.72} />
         </mesh>
-        <mesh position={[-8.3, 5.4, 8.8]}>
-          <boxGeometry args={[8.6, 2.68, 0.14]} />
-          <meshStandardMaterial
-            color="#E5DBCA"
-            emissive="#FFF0D6"
-            emissiveIntensity={0.38}
-            roughness={0.8}
-          />
-        </mesh>
-        {/* Sculptural Vertical Cedar Brise-Soleil Screen (South Face + East Return) */}
+        {/* Sculptural Vertical Cedar Brise-Soleil Screen (South Face + East Window Return) */}
         {briseSoleilX.map((fx, idx) => (
-          <mesh key={`fin-s-${idx}`} position={[fx, 5.4, 10.62]} castShadow receiveShadow>
-            <boxGeometry args={[0.065, 2.74, 0.28]} />
+          <mesh key={`fin-s-${idx}`} position={[fx, 5.71, 10.72]} castShadow receiveShadow>
+            <boxGeometry args={[0.065, 3.36, 0.28]} />
             <meshStandardMaterial map={walnut.map} normalMap={walnut.normalMap} roughness={0.48} />
           </mesh>
         ))}
         {briseSoleilSideZ.map((fz, idx) => (
-          <mesh key={`fin-e-${idx}`} position={[-4.02, 5.4, fz]} castShadow receiveShadow>
-            <boxGeometry args={[0.28, 2.74, 0.065]} />
+          <mesh key={`fin-e-${idx}`} position={[-3.62, 5.71, fz]} castShadow receiveShadow>
+            <boxGeometry args={[0.28, 3.36, 0.065]} />
             <meshStandardMaterial map={walnut.map} normalMap={walnut.normalMap} roughness={0.48} />
           </mesh>
         ))}
 
-        {/* 3. Right Upper Roof Terrace Lounge over Certifications Wing (x: +9.6..+15.4, z: -5.4..+3.45) */}
+        {/* 3. Enclosed Upper Rear Wing Cladding (05 Achievements + Stair Mezzanine y = 3.84..7.80) */}
+        <mesh position={[4.5, 5.71, -18.58]} castShadow receiveShadow>
+          <boxGeometry args={[16.3, 3.38, 0.08]} />
+          <meshStandardMaterial map={limestone.map} roughness={0.74} />
+        </mesh>
+        <mesh position={[12.58, 5.71, -12.5]} castShadow receiveShadow>
+          <boxGeometry args={[0.08, 3.38, 12.2]} />
+          <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.68} />
+        </mesh>
+        <mesh position={[-3.58, 5.71, -15.48]} castShadow receiveShadow>
+          <boxGeometry args={[0.08, 3.38, 6.2]} />
+          <meshStandardMaterial map={limestone.map} roughness={0.74} />
+        </mesh>
+        {/* Warm Upper East & North Bronze Coping Trim */}
+        <mesh position={[12.6, 7.6, -12.5]}>
+          <boxGeometry args={[0.12, 0.42, 12.4]} />
+          <meshStandardMaterial color="#272421" metalness={0.66} roughness={0.34} />
+        </mesh>
+
+        {/* 4. Right Upper Roof Terrace Lounge over Certifications Wing (x: +9.6..+15.4, z: -5.4..+3.45) */}
         <mesh position={[12.5, 3.895, -0.9]} receiveShadow>
           <boxGeometry args={[5.8, 0.09, 8.7]} />
           <meshStandardMaterial map={travertine.map} normalMap={travertine.normalMap} roughness={0.68} />
         </mesh>
-        {/* Frameless Glass Balustrade + Dark Bronze Cap Rail */}
         <mesh position={[12.5, 4.44, 3.42]}>
           <boxGeometry args={[5.76, 1.02, 0.032]} />
-          <meshPhysicalMaterial
-            color="#E2EAEF"
+          <meshStandardMaterial
+            color="#DCE6EC"
             transparent
-            opacity={0.32}
+            opacity={0.3}
             roughness={0.08}
-            reflectivity={0.94}
+            metalness={0.18}
           />
         </mesh>
         <mesh position={[15.38, 4.44, -0.9]}>
           <boxGeometry args={[0.032, 1.02, 8.68]} />
-          <meshPhysicalMaterial
-            color="#E2EAEF"
+          <meshStandardMaterial
+            color="#DCE6EC"
             transparent
-            opacity={0.32}
+            opacity={0.3}
             roughness={0.08}
-            reflectivity={0.94}
+            metalness={0.18}
           />
         </mesh>
         <mesh position={[12.5, 4.96, 3.42]}>
@@ -930,62 +879,79 @@ export function VillaExterior() {
           <boxGeometry args={[0.06, 0.045, 8.74]} />
           <meshStandardMaterial color="#272421" metalness={0.72} roughness={0.3} />
         </mesh>
-        {/* Upper Roof Terrace Architectural Linear Olive Planter */}
         <CourtyardPlanter x={11.8} y={3.94} z={2.55} />
 
-        {/* 4. Sweeping Cantilevered Honed-Limestone & Cedar Roof Canopy (y = 6.78..7.22) */}
-        {/* Main Pavilion Deep Roof Overhang (x: -14.8..11.2, z: -5.5..6.0) */}
-        <mesh position={[-1.8, 7.0, 0.25]} castShadow receiveShadow>
-          <boxGeometry args={[26.0, 0.42, 11.5]} />
+        {/* 5. Sweeping Cantilevered Honed-Limestone & Cedar Roof Canopy (y = 7.40..7.82) */}
+        {/* Roof Front Cantilever spanning 06 Projects (x: -14.8..11.2, z: -5.85..5.15) */}
+        <mesh position={[-1.8, 7.6, -0.35]} castShadow receiveShadow>
+          <boxGeometry args={[26.2, 0.4, 11.0]} />
           <meshStandardMaterial
             map={limestone.map}
             normalMap={limestone.normalMap}
             roughness={0.62}
           />
         </mesh>
-        {/* Knife-Edge Bronze Fascia Crown around Main Roof */}
-        <mesh position={[-1.8, 7.0, 6.02]}>
-          <boxGeometry args={[26.06, 0.14, 0.05]} />
+        {/* Rear Roof Canopy behind Central Skylight Well (z: -18.75..-12.75) */}
+        <mesh position={[4.5, 7.6, -15.75]} castShadow receiveShadow>
+          <boxGeometry args={[16.6, 0.4, 6.0]} />
+          <meshStandardMaterial
+            map={limestone.map}
+            normalMap={limestone.normalMap}
+            roughness={0.62}
+          />
+        </mesh>
+        {/* East Roof Wing Flanking Central Skylight Well over 05 Achievements (x: 2.3..12.8, z: -12.75..-5.85) */}
+        <mesh position={[7.55, 7.6, -9.3]} castShadow receiveShadow>
+          <boxGeometry args={[10.5, 0.4, 6.9]} />
+          <meshStandardMaterial
+            map={limestone.map}
+            normalMap={limestone.normalMap}
+            roughness={0.62}
+          />
+        </mesh>
+        {/* Knife-Edge Bronze Fascia Crown around Front Roof Overhang */}
+        <mesh position={[-1.8, 7.6, 5.17]}>
+          <boxGeometry args={[26.26, 0.14, 0.05]} />
           <meshStandardMaterial color="#272421" metalness={0.68} roughness={0.32} />
         </mesh>
-        {/* Warm Walnut Plank Soffit & Glowing Cove under Cantilevered Main Roof */}
-        <mesh position={[-1.8, 6.78, 0.35]}>
-          <boxGeometry args={[25.6, 0.03, 11.1]} />
+        {/* Warm Walnut Plank Soffit & Glowing Cove under Cantilevered Front Roof */}
+        <mesh position={[-1.8, 7.39, 0.1]}>
+          <boxGeometry args={[25.8, 0.03, 9.9]} />
           <meshStandardMaterial map={walnut.map} roughness={0.46} />
         </mesh>
-        <mesh position={[-1.6, 6.76, 5.15]}>
+        <mesh position={[-1.6, 7.37, 4.82]}>
           <boxGeometry args={[23.2, 0.016, 0.045]} />
           <meshStandardMaterial color="#FFF7E2" emissive="#FFE1AC" emissiveIntensity={1.35} />
         </mesh>
 
-        {/* Left Study Wing Cantilevered Roof Continuation (x: -14.8..-3.4, z: 5.9..11.55) */}
-        <mesh position={[-9.1, 7.0, 8.72]} castShadow receiveShadow>
-          <boxGeometry args={[11.4, 0.42, 5.65]} />
+        {/* Left Study Wing Cantilevered Roof Continuation (x: -14.8..-3.1, z: 5.0..11.45) */}
+        <mesh position={[-8.95, 7.6, 8.22]} castShadow receiveShadow>
+          <boxGeometry args={[11.7, 0.4, 6.45]} />
           <meshStandardMaterial
             map={limestone.map}
             normalMap={limestone.normalMap}
             roughness={0.62}
           />
         </mesh>
-        <mesh position={[-9.1, 7.0, 11.57]}>
-          <boxGeometry args={[11.46, 0.14, 0.05]} />
+        <mesh position={[-8.95, 7.6, 11.47]}>
+          <boxGeometry args={[11.76, 0.14, 0.05]} />
           <meshStandardMaterial color="#272421" metalness={0.68} roughness={0.32} />
         </mesh>
-        <mesh position={[-9.1, 6.78, 8.65]}>
-          <boxGeometry args={[11.0, 0.03, 5.3]} />
+        <mesh position={[-8.95, 7.39, 8.2]}>
+          <boxGeometry args={[11.3, 0.03, 6.1]} />
           <meshStandardMaterial map={walnut.map} roughness={0.46} />
         </mesh>
-        <mesh position={[-8.9, 6.76, 10.95]}>
+        <mesh position={[-8.95, 7.37, 10.98]}>
           <boxGeometry args={[9.8, 0.016, 0.045]} />
           <meshStandardMaterial color="#FFF7E2" emissive="#FFE1AC" emissiveIntensity={1.35} />
         </mesh>
 
         {/* Recessed Soffit Downlights along Upper Cantilevers */}
         {[-10.5, -6.5, -2.5, 1.5, 5.5, 8.8].map((dx, i) => (
-          <ExteriorDownlight key={`u-dl-${i}`} x={dx} z={5.15} y={6.765} />
+          <ExteriorDownlight key={`u-dl-${i}`} x={dx} z={4.82} y={7.375} />
         ))}
-        {[-11.2, -7.8, -5.0].map((dx, i) => (
-          <ExteriorDownlight key={`s-dl-${i}`} x={dx} z={10.95} y={6.765} />
+        {[-11.2, -7.8, -4.6].map((dx, i) => (
+          <ExteriorDownlight key={`s-dl-${i}`} x={dx} z={10.98} y={7.375} />
         ))}
       </group>
 

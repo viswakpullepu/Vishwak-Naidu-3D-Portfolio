@@ -47,6 +47,7 @@ function FramedCertificate({
   useEffect(() => {
     if (!cert.image) return;
     let active = true;
+    let loaded: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
     loader.load(
       cert.image,
@@ -58,9 +59,10 @@ function FramedCertificate({
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
-        tex.anisotropy = 16;
+        tex.anisotropy = 4;
         tex.generateMipmaps = true;
         tex.needsUpdate = true;
+        loaded = tex;
         setLoadedTex(tex);
       },
       undefined,
@@ -70,6 +72,7 @@ function FramedCertificate({
     );
     return () => {
       active = false;
+      loaded?.dispose();
     };
   }, [cert.image]);
 
@@ -95,7 +98,7 @@ function FramedCertificate({
       }}
     >
       {/* Solid walnut outer museum frame */}
-      <mesh castShadow receiveShadow>
+      <mesh receiveShadow>
         <boxGeometry args={[width + 0.1, height + 0.1, 0.045]} />
         <meshStandardMaterial
           color={hovered ? "#92400E" : "#443022"}
@@ -204,7 +207,7 @@ export function CertificationsRoom({ onInspect }: RoomProps) {
       />
       <LeatherGalleryBench position={[8.6, 0, 2.55]} width={2.4} />
       <AccentArmchair position={[14.2, 0, 2.3]} rotation={[0, -2.35, 0]} fabricHex="#DFD4C3" />
-      <IndoorOliveTree position={[14.55, 0, -5.85]} scale={0.88} />
+      <IndoorOliveTree position={[4.25, 0, 2.65]} scale={0.88} />
 
       {/* 1. East Hero Wall (10 certs: 2 rows x 5 cols along Z = -4.7 to +1.9) */}
       {eastCerts.map((cert, idx) => {

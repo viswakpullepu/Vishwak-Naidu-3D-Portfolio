@@ -294,10 +294,10 @@ export function ProjectsRoom({ onInspect }: RoomProps) {
   const roomIntro = useMemo(
     () =>
       createArchPlaqueTexture({
-        eyebrow: "05 // GREATEST PROJECTS GALLERY",
+        eyebrow: "06 // GREATEST PROJECTS GALLERY",
         title: "Six Flagship Engineered Systems",
         subtitle: "ThreatLens  ·  ESP32 Agent  ·  ShinForTheWin  ·  Canarytoken  ·  MailJury  ·  BOUU",
-        body: "Collector salon clad in espresso-obsidian plaster and fluted walnut showcasing autonomous hardware robotics, RL policies, multi-agent SOC defense, and audio DSP.",
+        body: "Upper glass pavilion salon clad in espresso-obsidian plaster and fluted walnut overlooking the reflecting courtyard.",
         meta: "CLICK ANY EXHIBITION PEDESTAL TO INSPECT FULL TECHNICAL ARCHITECTURE",
         width: 1400,
         height: 820,
@@ -305,20 +305,22 @@ export function ProjectsRoom({ onInspect }: RoomProps) {
     []
   );
 
-  // North Row (z=-16.3, x=-7.2, -10.0, -12.8 facing +Z)
-  const northRow = GREATEST_PROJECTS.slice(0, 3);
-  const northX = [-7.2, -10.0, -12.8];
+  // Upper Panoramic Gallery Layout (y = 4.02, world x: [-3.8..9.4], z: [-4.2..4.25])
+  // Keep 100% of front glass curtain wall (z = 4.25) free of backward panel backs:
+  // 4 Pedestals along North Espresso-Obsidian Wall (z = -3.05, facing South +Z)
+  const northRow = GREATEST_PROJECTS.slice(0, 4);
+  const northX = [-2.35, -0.65, 1.05, 2.75];
 
-  // South Row (z=-8.8, x=-7.2, -11.4, -13.2 facing -Z; leaves x=-9.0 South doorway aisle open)
-  const southRow = GREATEST_PROJECTS.slice(3, 6);
-  const southX = [-7.2, -11.4, -13.2];
+  // 2 Pedestals along East Fluted Walnut Wall (x = 8.15, facing West -X, perpendicular to glass)
+  const eastRow = GREATEST_PROJECTS.slice(4, 6);
+  const eastZ = [-3.35, 1.85];
 
   return (
-    <group>
-      {/* Collector Salon Intro Plaque flush on West Fluted Walnut Feature Wall */}
+    <group position={[0, 4.02, 0]}>
+      {/* Collector Salon Intro Plaque flush on East Architectural Wall (facing West) */}
       <group
-        position={[-14.338, 1.84, -12.5]}
-        rotation={[0, Math.PI / 2, 0]}
+        position={[9.22, 1.82, -0.8]}
+        rotation={[0, -Math.PI / 2, 0]}
         onClick={(e) => {
           e.stopPropagation();
           archAudio.playTap();
@@ -346,46 +348,46 @@ export function ProjectsRoom({ onInspect }: RoomProps) {
         </mesh>
       </group>
 
-      {/* North Row Exhibition Pedestals */}
+      {/* North Row Exhibition Pedestals (4 flagship systems facing South toward courtyard glass) */}
       {northRow.map((project, idx) => (
         <ProjectExhibitionPedestal
           key={project.id}
           project={project}
-          position={[northX[idx], 0, -16.3]}
+          position={[northX[idx], 0, -3.05]}
           rotation={[0, 0, 0]}
           darkMarble={idx % 2 === 1}
           onSelect={(p) => onInspect({ kind: "project", project: p })}
         />
       ))}
 
-      {/* South Row Exhibition Pedestals */}
-      {southRow.map((project, idx) => (
+      {/* East Wall Exhibition Pedestals (2 flagship systems facing West into the gallery promenade) */}
+      {eastRow.map((project, idx) => (
         <ProjectExhibitionPedestal
           key={project.id}
           project={project}
-          position={[southX[idx], 0, -8.8]}
-          rotation={[0, Math.PI, 0]}
+          position={[8.15, 0, eastZ[idx]]}
+          rotation={[0, -Math.PI / 2, 0]}
           darkMarble={idx % 2 === 0}
           onSelect={(p) => onInspect({ kind: "project", project: p })}
         />
       ))}
 
-      {/* Luxury Collector Salon Furnishings */}
+      {/* Upper Collector Salon Furnishings (promenade clear along panoramic courtyard glazing) */}
       <WovenRug
-        position={[-9.9, 0, -12.5]}
-        width={6.6}
-        depth={4.8}
+        position={[2.0, 0, -0.35]}
+        width={8.2}
+        depth={4.4}
         baseHex="#DDD3C3"
         borderHex="#261F1B"
         accentHex="#C89D54"
         nameKey="projects"
       />
-      <BrassRingChandelier position={[-10.0, 0, -12.5]} radius={0.96} dropY={3.08} />
-      <AccentArmchair position={[-13.35, 0, -11.35]} rotation={[0, 1.15, 0]} fabricHex="#E4DDD1" />
-      <MarbleCoffeeTable position={[-12.65, 0, -10.85]} darkMarble radius={0.34} height={0.44} />
-      <BrassFloorLamp position={[-13.85, 0, -10.45]} />
-      <IndoorOliveTree position={[-13.85, 0, -14.85]} scale={0.96} />
-      <IndoorOliveTree position={[-6.15, 0, -7.35]} scale={0.96} />
+      <BrassRingChandelier position={[2.0, 0, -0.35]} radius={0.96} dropY={2.98} />
+      <AccentArmchair position={[5.2, 0, 2.7]} rotation={[0, -2.5, 0]} fabricHex="#E4DDD1" />
+      <MarbleCoffeeTable position={[4.45, 0, 2.15]} darkMarble radius={0.34} height={0.44} />
+      <BrassFloorLamp position={[5.95, 0, 3.25]} />
+      <IndoorOliveTree position={[-2.95, 0, 3.45]} scale={0.92} />
+      <IndoorOliveTree position={[8.55, 0, 3.45]} scale={0.92} />
     </group>
   );
 }

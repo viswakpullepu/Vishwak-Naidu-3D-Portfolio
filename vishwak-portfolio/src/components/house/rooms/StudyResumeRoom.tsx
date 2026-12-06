@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PROFILE } from "@/data/profile";
 import {
   createArchPlaqueTexture,
@@ -26,6 +28,204 @@ interface RoomProps {
   onInspect: (target: InspectionTarget) => void;
 }
 
+function ArchitectSeatedSculpture({
+  onSelect,
+}: {
+  onSelect: () => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [bustScene, setBustScene] = useState<THREE.Group | null>(null);
+  const upperBodyRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    let active = true;
+    let loadedRoot: THREE.Group | null = null;
+    const sculptManager = new THREE.LoadingManager();
+    const loader = new GLTFLoader(sculptManager);
+    const timerId = window.setTimeout(() => {
+      if (!active) return;
+      loader.load(
+        "/assets/sculptures/vishwak-sculpt.glb",
+        (gltf) => {
+          if (!active) {
+            gltf.scene.traverse((obj) => {
+              if (obj instanceof THREE.Mesh) {
+                obj.geometry.dispose();
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => m?.dispose());
+              }
+            });
+            return;
+          }
+          const root = gltf.scene;
+          root.userData.isSculpture = true;
+          root.traverse((obj) => {
+            obj.userData.isSculpture = true;
+            if (obj instanceof THREE.Mesh) {
+              obj.castShadow = false;
+              obj.receiveShadow = true;
+              const mat = obj.material;
+              if (mat instanceof THREE.MeshStandardMaterial) {
+                mat.envMapIntensity = 0.72;
+                mat.needsUpdate = true;
+              }
+            }
+          });
+          loadedRoot = root;
+          setBustScene(root);
+        },
+        undefined,
+        () => {}
+      );
+    }, 450);
+    return () => {
+      active = false;
+      window.clearTimeout(timerId);
+      loadedRoot?.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m instanceof THREE.MeshStandardMaterial) {
+              m.map?.dispose();
+              m.normalMap?.dispose();
+              m.roughnessMap?.dispose();
+              m.aoMap?.dispose();
+            }
+            m?.dispose();
+          });
+        }
+      });
+    };
+  }, []);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (upperBodyRef.current) {
+      upperBodyRef.current.position.y = Math.sin(t * 1.25) * 0.003;
+      upperBodyRef.current.rotation.y = Math.sin(t * 0.5) * 0.018;
+    }
+  });
+
+  // Tailoring palette calibrated directly from rendered bust tone in Study lighting
+  const blazerHex = hovered ? "#2B292A" : "#242325";
+  const pantsHex = "#212020";
+
+  return (
+    <group
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = "auto";
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        archAudio.playTap(520);
+        onSelect();
+      }}
+    >
+      {/* Natural Seated Human Lower Body: Full-Width Pelvis, Belted Waist, Tailored Trousers & Oxford Shoes */}
+      {/* Sculpted Pelvis & Trouser Seat resting directly on chair cushion (y = 0.48) */}
+      <mesh position={[0, 0.545, 0.035]} scale={[1.18, 0.5, 0.84]} castShadow>
+        <sphereGeometry args={[0.195, 24, 18]} />
+        <meshStandardMaterial color={pantsHex} roughness={0.8} />
+      </mesh>
+      {/* Tailored Trouser Waistband + Black Leather Belt & Silver Buckle */}
+      <mesh position={[0, 0.575, 0.03]} scale={[1.12, 1.0, 0.72]} castShadow>
+        <cylinderGeometry args={[0.186, 0.194, 0.055, 24]} />
+        <meshStandardMaterial color="#121214" roughness={0.48} />
+      </mesh>
+      <mesh position={[-0.042, 0.575, -0.104]} castShadow>
+        <boxGeometry args={[0.04, 0.032, 0.012]} />
+        <meshStandardMaterial color="#B8B3A8" metalness={0.82} roughness={0.26} />
+      </mesh>
+
+      {/* Proportional Human Thighs, Knees, Shins/Calves & Dress Oxfords (legs relaxed & grounded at y = 0.00) */}
+      {[-0.125, 0.125].map((lx, idx) => (
+        <group key={`leg-${idx}`} position={[lx, 0, 0]} rotation={[0, idx === 0 ? 0.095 : -0.095, 0]}>
+          {/* Upper/Mid Thigh sitting naturally atop cushion with anatomical weight */}
+          <mesh position={[0, 0.555, -0.19]} rotation={[Math.PI / 2, 0, 0]} scale={[1.06, 1.0, 0.88]} castShadow>
+            <cylinderGeometry args={[0.068, 0.084, 0.42, 22]} />
+            <meshStandardMaterial color={pantsHex} roughness={0.8} />
+          </mesh>
+          {/* Natural Knee Patella */}
+          <mesh position={[0, 0.55, -0.405]} scale={[1.02, 0.94, 1.02]} castShadow>
+            <sphereGeometry args={[0.07, 18, 18]} />
+            <meshStandardMaterial color={pantsHex} roughness={0.8} />
+          </mesh>
+          {/* Proportional Calf / Lower Trouser Leg & Hem Break */}
+          <mesh position={[0, 0.315, -0.408]} castShadow>
+            <cylinderGeometry args={[0.068, 0.056, 0.46, 22]} />
+            <meshStandardMaterial color={pantsHex} roughness={0.8} />
+          </mesh>
+          {/* Dress Sock Bridge inside Trouser Hem */}
+          <mesh position={[0, 0.065, -0.408]} castShadow>
+            <cylinderGeometry args={[0.044, 0.04, 0.055, 16]} />
+            <meshStandardMaterial color="#101012" roughness={0.78} />
+          </mesh>
+          {/* Proportional Adult Calfskin Dress Oxford (Length ~26.5cm, Grounded Flat at y = 0.00) */}
+          <mesh position={[0, 0.036, -0.415]} castShadow>
+            <boxGeometry args={[0.096, 0.066, 0.125]} />
+            <meshStandardMaterial color="#121111" roughness={0.34} metalness={0.2} />
+          </mesh>
+          <mesh position={[0, 0.028, -0.515]} scale={[0.92, 0.56, 1.55]} castShadow>
+            <sphereGeometry args={[0.052, 18, 16]} />
+            <meshStandardMaterial color="#121111" roughness={0.32} metalness={0.22} />
+          </mesh>
+          <mesh position={[0, 0.008, -0.472]} castShadow>
+            <boxGeometry args={[0.1, 0.016, 0.255]} />
+            <meshStandardMaterial color="#0A0909" roughness={0.44} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Upper Body Group (Subtle Living Breathing Poise + Tailored Suit Waist Bridge + Crossed-Arms Portrait GLB Bust) */}
+      <group ref={upperBodyRef}>
+        {/* Continuous Ribcage & Back Jacket Tail overlapping GLB bust bottom neatly into seat cushion */}
+        <mesh position={[0, 0.635, 0.068]} rotation={[0.03, 0, 0]} scale={[1.18, 1.0, 0.56]} castShadow>
+          <cylinderGeometry args={[0.205, 0.22, 0.31, 28]} />
+          <meshStandardMaterial color={blazerHex} roughness={0.8} />
+        </mesh>
+        {/* Left & Right Lower Blazer Tails draping cleanly down onto chair cushion behind crossed arms */}
+        <mesh position={[-0.14, 0.625, 0.0]} scale={[1.15, 1.0, 0.56]} castShadow>
+          <capsuleGeometry args={[0.082, 0.16, 8, 18]} />
+          <meshStandardMaterial color={blazerHex} roughness={0.8} />
+        </mesh>
+        <mesh position={[0.13, 0.625, 0.0]} scale={[1.15, 1.0, 0.56]} castShadow>
+          <capsuleGeometry args={[0.082, 0.16, 8, 18]} />
+          <meshStandardMaterial color={blazerHex} roughness={0.8} />
+        </mesh>
+
+        {/* Two Slim Black Acetate Wayfarer Temple Arms tucking neatly behind ears */}
+        {[-0.092, 0.092].map((tx, ti) => (
+          <mesh
+            key={`temple-arm-${ti}`}
+            position={[tx, 1.27, 0.035]}
+            rotation={[-0.05, ti === 0 ? -0.04 : 0.04, 0]}
+          >
+            <boxGeometry args={[0.006, 0.01, 0.1]} />
+            <meshStandardMaterial color="#141416" roughness={0.3} metalness={0.05} />
+          </mesh>
+        ))}
+
+        {/* Watertight Depth-Sculpted Crossed-Arms 3D Bust Mesh Generated from Portrait */}
+        {bustScene && (
+          <primitive
+            object={bustScene}
+            position={[0, 0.74, 0.04]}
+            rotation={[0, Math.PI, 0]}
+            scale={[1.15, 1.12, 1.08]}
+          />
+        )}
+      </group>
+    </group>
+  );
+}
+
 export function StudyResumeRoom({ onInspect }: RoomProps) {
   const [resumeHovered, setResumeHovered] = useState(false);
   const [contactHovered, setContactHovered] = useState(false);
@@ -37,6 +237,7 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
 
   useEffect(() => {
     let active = true;
+    let loadedTex: THREE.Texture | null = null;
     new THREE.TextureLoader().load(
       PROFILE.resumePreview,
       (tex) => {
@@ -47,9 +248,10 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
-        tex.anisotropy = 16;
+        tex.anisotropy = 4;
         tex.generateMipmaps = true;
         tex.needsUpdate = true;
+        loadedTex = tex;
         setResumeTex(tex);
       },
       undefined,
@@ -57,6 +259,7 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
     );
     return () => {
       active = false;
+      loadedTex?.dispose();
     };
   }, []);
 
@@ -77,7 +280,7 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
   const bookColors = ["#D7CEC0", "#5C4738", "#746250", "#8A5636", "#9E9281", "#48584C"];
 
   return (
-    <group>
+    <group position={[0.15, 4.02, -1.05]}>
       {/* Heritage Woven Wool Rug, Chandelier & Window Linen Drapery */}
       <WovenRug
         position={[-9.0, 0, 8.2]}
@@ -88,17 +291,17 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         accentHex="#B45309"
         nameKey="study"
       />
-      <BrassRingChandelier position={[-9.0, 0, 7.6]} radius={0.82} dropY={3.06} />
+      <BrassRingChandelier position={[-9.0, 0, 7.6]} radius={0.82} dropY={2.96} />
 
       <LinenCurtainPair
-        position={[-14.3, 0, 7.4]}
+        position={[-14.12, 0, 7.4]}
         rotation={[0, Math.PI / 2, 0]}
         span={4.3}
         height={2.8}
         color="#DDD4C5"
       />
       <LinenCurtainPair
-        position={[-3.7, 0, 7.4]}
+        position={[-4.08, 0, 7.4]}
         rotation={[0, -Math.PI / 2, 0]}
         span={4.3}
         height={2.8}
@@ -136,15 +339,31 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         ))}
 
         {/* Stitched Dark Espresso Leather Desk Pad */}
-        <mesh position={[0, 0.796, -0.04]} receiveShadow>
-          <boxGeometry args={[1.44, 0.008, 0.74]} />
+        <mesh position={[0, 0.796, -0.12]} receiveShadow>
+          <boxGeometry args={[1.44, 0.008, 0.82]} />
           <meshStandardMaterial color="#2B2420" roughness={0.72} />
         </mesh>
 
-        {/* Crisp High-Res Physical Resume Folio facing camera cleanly */}
-        <group position={[0, 0.87, -0.05]} rotation={[0, Math.PI, 0]}>
+        {/* Crisp High-Res Physical Resume Folio on Low-Profile Front Brass Lectern (zero occlusion of Vishwak above desk edge) */}
+        <group position={[0, 0.8, -0.21]} rotation={[0, Math.PI, 0]}>
+          {/* Front brushed brass cradle lip strictly below folio bottom edge */}
+          <mesh position={[0, 0.007, 0.308]} castShadow>
+            <boxGeometry args={[0.48, 0.012, 0.018]} />
+            <meshStandardMaterial color="#C89D54" metalness={0.86} roughness={0.24} />
+          </mesh>
+          {/* Concealed rear brass wedge strictly underneath back plane */}
+          <mesh position={[0, 0.036, -0.2]} castShadow>
+            <boxGeometry args={[0.24, 0.064, 0.018]} />
+            <meshStandardMaterial color="#B58A42" metalness={0.82} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0.004, -0.19]}>
+            <boxGeometry args={[0.28, 0.008, 0.06]} />
+            <meshStandardMaterial color="#C89D54" metalness={0.84} roughness={0.26} />
+          </mesh>
+
           <group
-            rotation={[-0.95, 0, 0]}
+            position={[0, 0.052, 0]}
+            rotation={[-1.43, 0, 0]}
             onPointerOver={(e) => {
               e.stopPropagation();
               setResumeHovered(true);
@@ -161,15 +380,15 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
             }}
           >
             <mesh castShadow>
-              <boxGeometry args={[0.66, 0.9, 0.02]} />
+              <boxGeometry args={[0.48, 0.6, 0.014]} />
               <meshStandardMaterial
                 color={resumeHovered ? "#C89D54" : "#3A2B1F"}
                 roughness={0.45}
               />
             </mesh>
             {resumeTex && (
-              <mesh position={[0, 0, 0.012]}>
-                <planeGeometry args={[0.62, 0.86]} />
+              <mesh position={[0, 0, 0.009]}>
+                <planeGeometry args={[0.45, 0.56, 2, 1]} userData={{ facesDoubled: true }} />
                 <meshStandardMaterial map={resumeTex} roughness={0.5} />
               </mesh>
             )}
@@ -200,7 +419,6 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
             <coneGeometry args={[0.14, 0.16, 24, 1, false]} />
             <meshStandardMaterial color="#C89D54" metalness={0.85} roughness={0.26} />
           </mesh>
-          <pointLight position={[-0.1, 0.36, -0.08]} intensity={2.1} distance={3.8} color="#FFE4B5" />
         </group>
 
         {/* Sleek Closed Aluminum Laptop & Stacked Study Books */}
@@ -213,16 +431,41 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
           <meshStandardMaterial color="#48584C" roughness={0.75} />
         </mesh>
 
-        {/* Executive Cognac Leather & Walnut Chair (5-star bronze floor base + low-back profile clear of desk sightlines) */}
-        <group position={[-0.36, 0, 0.84]} rotation={[0, 0.44, 0]}>
+        {/* High-Back Executive Walnut & Cognac Leather Chair Centered Directly Behind Resume + Seated Sculpted Architect Figure */}
+        <group position={[0, 0, 0.8]} rotation={[0, 0, 0]}>
+          {/* Balanced warm studio key illumination across seated portrait & desk */}
+          <pointLight position={[0.25, 1.85, -0.85]} intensity={2.6} distance={5.5} decay={2} color="#FFF3E0" />
+
+          {/* Seated Architectural Sculpture of Vishwak */}
+          <ArchitectSeatedSculpture onSelect={() => onInspect({ kind: "about" })} />
+
+          {/* Leather Seat Cushion */}
           <mesh position={[0, 0.44, 0]} castShadow>
-            <boxGeometry args={[0.54, 0.075, 0.52]} />
-            <meshStandardMaterial color="#6A4228" roughness={0.62} />
+            <boxGeometry args={[0.58, 0.08, 0.54]} />
+            <meshStandardMaterial color="#6A4228" roughness={0.58} />
           </mesh>
-          <mesh position={[0, 0.69, 0.22]} castShadow>
-            <boxGeometry args={[0.52, 0.46, 0.075]} />
-            <meshStandardMaterial color="#6A4228" roughness={0.62} />
+          {/* High Walnut & Leather Contoured Backrest Framing Seated Head & Shoulders */}
+          <mesh position={[0, 0.97, 0.24]} rotation={[0.07, 0, 0]} castShadow>
+            <boxGeometry args={[0.56, 1.02, 0.072]} />
+            <meshStandardMaterial color="#6A4228" roughness={0.58} />
           </mesh>
+          <mesh position={[0, 0.98, 0.275]} rotation={[0.07, 0, 0]} castShadow>
+            <boxGeometry args={[0.59, 1.05, 0.025]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.42} />
+          </mesh>
+          {/* Sculpted Walnut & Brass Armrests */}
+          {[-0.31, 0.31].map((ax, ai) => (
+            <group key={`arm-${ai}`} position={[ax, 0, 0]}>
+              <mesh position={[0, 0.56, 0.08]} castShadow>
+                <boxGeometry args={[0.045, 0.22, 0.05]} />
+                <meshStandardMaterial color="#C89D54" metalness={0.84} roughness={0.26} />
+              </mesh>
+              <mesh position={[0, 0.67, -0.02]} castShadow>
+                <boxGeometry args={[0.06, 0.036, 0.42]} />
+                <meshStandardMaterial map={walnut.map} roughness={0.42} />
+              </mesh>
+            </group>
+          ))}
           <mesh position={[0, 0.24, 0]} castShadow>
             <cylinderGeometry args={[0.032, 0.036, 0.4, 16]} />
             <meshStandardMaterial color="#C89D54" metalness={0.82} roughness={0.26} />
@@ -247,7 +490,7 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
 
       {/* Built-In Architectural Walnut Bookcases */}
       {[-12.4, -5.6].map((bx, bIdx) => (
-        <group key={bIdx} position={[bx, 0, 11.08]}>
+        <group key={bIdx} position={[bx, 0, 11.17]}>
           <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
             <boxGeometry args={[2.3, 2.7, 0.42]} />
             <meshStandardMaterial map={walnut.map} roughness={0.48} />
@@ -259,7 +502,7 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
                 <meshStandardMaterial color="#6A4D38" roughness={0.46} />
               </mesh>
               {Array.from({ length: 7 }).map((_, k) => (
-                <mesh key={k} position={[-0.78 + k * 0.24, 0.14, -0.04]} castShadow>
+                <mesh key={k} position={[-0.78 + k * 0.24, 0.14, -0.04]}>
                   <boxGeometry args={[0.11, 0.24 + ((k + sIdx) % 3) * 0.035, 0.22]} />
                   <meshStandardMaterial
                     color={bookColors[(k + sIdx + bIdx) % bookColors.length]}
@@ -272,9 +515,9 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         </group>
       ))}
 
-      {/* Central Contact & Direct Signals Wall Plaque (flush on fluted walnut feature wall) */}
+      {/* Central Contact & Direct Signals Wall Plaque (raised cleanly above seated sculpture & chair backrest) */}
       <group
-        position={[-9.0, 2.02, 11.345]}
+        position={[-9.0, 2.34, 11.345]}
         rotation={[0, Math.PI, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -292,14 +535,14 @@ export function StudyResumeRoom({ onInspect }: RoomProps) {
         }}
       >
         <mesh castShadow>
-          <boxGeometry args={[2.92, 1.72, 0.05]} />
+          <boxGeometry args={[2.92, 1.56, 0.05]} />
           <meshStandardMaterial
             color={contactHovered ? "#C89D54" : "#3E2D20"}
             roughness={0.44}
           />
         </mesh>
         <mesh position={[0, 0, 0.03]}>
-          <planeGeometry args={[2.76, 1.58]} />
+          <planeGeometry args={[2.76, 1.42]} />
           <meshStandardMaterial map={contactPlaque} roughness={0.48} />
         </mesh>
       </group>

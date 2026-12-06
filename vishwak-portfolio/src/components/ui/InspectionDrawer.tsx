@@ -21,6 +21,7 @@ import { DEPLOYMENTS, type DeploymentCategory } from "@/data/deployments";
 import { ACADEMIC_TIMELINE, PROFILE } from "@/data/profile";
 import { GREATEST_PROJECTS } from "@/data/projects";
 import { SKILL_GROUPS, SKILLS, type SkillGroupId } from "@/data/skills";
+import { ROOMS } from "@/data/tour";
 import { archAudio } from "@/lib/sound";
 import type { InspectionTarget } from "@/types/inspection";
 
@@ -60,6 +61,9 @@ export function InspectionDrawer({
     }
     if (target?.kind === "skills-all") {
       setSkillGroup(target.initialGroup ?? "all");
+    }
+    if (target?.kind === "skill") {
+      setSkillGroup(target.skill.group);
     }
   }
 
@@ -169,6 +173,7 @@ export function InspectionDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#181614]/40 p-3 sm:p-6 backdrop-blur-[3px]"
+            onWheel={(e) => e.stopPropagation()}
             onClick={() => {
               archAudio.playTap(380);
               onClose();
@@ -207,6 +212,7 @@ export function InspectionDrawer({
                   {target.kind === "project" && "Flagship Engineering Case Study"}
                   {target.kind === "projects-all" && "Greatest Projects (6)"}
                   {(target.kind === "skill" || target.kind === "skills-all") && "Skills & Tools Index (40)"}
+                  {target.kind === "staircase-photo" && "Staircase Gallery Exhibit"}
                   {target.kind === "resume" && "Curriculum Vitae"}
                   {target.kind === "contact" && "Direct Correspondence"}
                   {target.kind === "about" && "Residence Overview & Biography"}
@@ -780,6 +786,28 @@ export function InspectionDrawer({
           {/* 7. Skills & Tools Index */}
           {(target.kind === "skills-all" || target.kind === "skill") && (
             <div className="space-y-5">
+              {target.kind === "skill" && (
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-[#92400E]/40 bg-white p-4">
+                  <div>
+                    <div className="font-mono text-[10px] uppercase text-[#92400E]">
+                      Selected Tool · {target.skill.groupTitle}
+                    </div>
+                    <h3 className="mt-1 font-display text-2xl text-[#181614]">
+                      {target.skill.label}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#57534E]">{target.skill.description}</p>
+                  </div>
+                  <a
+                    href={target.skill.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#181614] px-3 py-2 text-xs font-semibold text-white hover:bg-[#92400E]"
+                  >
+                    <span>Open Site</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              )}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-1.5">
                   <button
@@ -1029,6 +1057,35 @@ export function InspectionDrawer({
             </div>
           )}
 
+          {/* 9B. Staircase Gallery Exhibit */}
+          {target.kind === "staircase-photo" && (
+            <div className="space-y-5">
+              <div>
+                <span className="inline-block rounded-md bg-[#EAE4D9] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#78350F]">
+                  {target.photo.eyebrow} · {target.photo.year}
+                </span>
+                <h2 className="mt-2 font-display text-3xl text-[#181614]">
+                  {target.photo.title}
+                </h2>
+                <p className="mt-1 text-sm font-medium text-[#92400E]">
+                  {target.photo.subtitle}
+                </p>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-[#DED6C8] bg-white p-2 shadow-sm">
+                <img
+                  src={target.photo.image}
+                  alt={target.photo.title}
+                  className="h-auto w-full rounded-lg object-contain"
+                />
+              </div>
+
+              <p className="text-sm leading-relaxed text-[#44403C]">
+                {target.photo.caption}
+              </p>
+            </div>
+          )}
+
           {/* 10. About / Residence Overview */}
           {target.kind === "about" && (
             <div className="space-y-6">
@@ -1106,6 +1163,20 @@ export function InspectionDrawer({
               </div>
             </div>
           )}
+          {/* 11. Room Overview */}
+          {target.kind === "room" && (() => {
+            const room = ROOMS.find((r) => r.id === target.roomId);
+            if (!room) return null;
+            return (
+              <div className="space-y-4">
+                <div className="font-mono text-[11px] uppercase text-[#92400E]">
+                  {room.level} · {room.subtitle}
+                </div>
+                <h2 className="font-display text-3xl text-[#181614]">{room.title}</h2>
+                <p className="text-sm leading-relaxed text-[#44403C]">{room.description}</p>
+              </div>
+            );
+          })()}
               </div>
             </motion.aside>
           </motion.div>

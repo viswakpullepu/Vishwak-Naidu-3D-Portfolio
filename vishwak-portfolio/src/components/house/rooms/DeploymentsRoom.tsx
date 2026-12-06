@@ -46,6 +46,7 @@ function StudioMonitor({
   useEffect(() => {
     if (!deployment.image) return;
     let active = true;
+    let loaded: THREE.Texture | null = null;
     new THREE.TextureLoader().load(
       deployment.image,
       (tex) => {
@@ -56,9 +57,10 @@ function StudioMonitor({
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
-        tex.anisotropy = 16;
+        tex.anisotropy = 4;
         tex.generateMipmaps = true;
         tex.needsUpdate = true;
+        loaded = tex;
         setRealTex(tex);
       },
       undefined,
@@ -66,6 +68,7 @@ function StudioMonitor({
     );
     return () => {
       active = false;
+      loaded?.dispose();
     };
   }, [deployment.image]);
 
@@ -90,16 +93,16 @@ function StudioMonitor({
         onSelect(deployment);
       }}
     >
-      <mesh position={[0, 0.015, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.015, 0]} receiveShadow>
         <boxGeometry args={[0.42, 0.025, 0.24]} />
         <meshStandardMaterial color="#B9B4AA" metalness={0.78} roughness={0.28} />
       </mesh>
-      <mesh position={[0, 0.24, -0.06]} castShadow>
+      <mesh position={[0, 0.24, -0.06]}>
         <boxGeometry args={[0.075, 0.45, 0.04]} />
         <meshStandardMaterial color="#A8A298" metalness={0.75} roughness={0.3} />
       </mesh>
 
-      <mesh position={[0, 0.62, 0]} castShadow>
+      <mesh position={[0, 0.62, 0]}>
         <boxGeometry args={[1.52, 0.96, 0.045]} />
         <meshStandardMaterial
           color={hovered ? "#92400E" : "#272421"}
