@@ -67,7 +67,7 @@ function FramedHonorPlaque({
       }}
     >
       {/* Solid walnut outer museum frame */}
-      <mesh castShadow receiveShadow>
+      <mesh receiveShadow>
         <boxGeometry args={[width + 0.1, height + 0.1, 0.06]} />
         <meshStandardMaterial
           color={hovered ? "#B45309" : "#3E2D20"}
@@ -231,14 +231,12 @@ function HonorVitrinePedestal({
         ].map((pane, idx) => (
           <mesh key={idx} position={pane.pos}>
             <boxGeometry args={pane.args} />
-            <meshPhysicalMaterial
-              color="#F3F8FA"
+            <meshStandardMaterial
+              color="#EDF5F8"
               transparent
               opacity={0.14}
-              roughness={0.05}
-              metalness={0.05}
-              reflectivity={0.92}
-              ior={1.5}
+              roughness={0.08}
+              metalness={0.18}
               depthWrite={false}
             />
           </mesh>
@@ -315,7 +313,7 @@ export function AchievementsRoom({ onInspect }: RoomProps) {
   const roomIntro = useMemo(
     () =>
       createArchPlaqueTexture({
-        eyebrow: "04 // ACHIEVEMENTS HALL",
+        eyebrow: "05 // ACHIEVEMENTS HALL",
         title: "Honors, Hackathons & Academic Milestones",
         subtitle: "SIH Winner  ·  98% RL Policy  ·  34 Credentials  ·  IEEE & CVR",
         body: "Warm terracotta Venetian plaster salon celebrating competitive engineering honors, security community leadership, and academic progression at CVR College of Engineering.",
@@ -343,11 +341,13 @@ export function AchievementsRoom({ onInspect }: RoomProps) {
   );
 
   const northHonors = ACHIEVEMENT_ITEMS.slice(0, 3);
-  const southHonors = ACHIEVEMENT_ITEMS.slice(3, 6);
+  const southLeftHonor = ACHIEVEMENT_ITEMS[3];
+  const eastHonor = ACHIEVEMENT_ITEMS[4];
+  const southRightHonor = ACHIEVEMENT_ITEMS[5];
   const xSlots = [-3.35, -1.0, 1.35];
 
   return (
-    <group>
+    <group position={[9.0, 4.02, 0]}>
       {/* Room Intro Plaque flush on West-North Pier (visible upon entry) */}
       <group
         position={[-5.35, 1.74, -15.9]}
@@ -409,27 +409,43 @@ export function AchievementsRoom({ onInspect }: RoomProps) {
         </group>
       ))}
 
-      {/* North Terracotta Wall: 3 Framed Honor Museum Plaques (flush at z = -18.342) */}
+      {/* North Terracotta Wall: 3 Framed Honor Museum Plaques (flush at z = -18.342, clear below 2.15m window sill) */}
       {northHonors.map((achievement, idx) => (
         <FramedHonorPlaque
           key={achievement.id}
           achievement={achievement}
-          position={[xSlots[idx], 1.76, -18.342]}
+          position={[xSlots[idx], 1.56, -18.342]}
           rotation={[0, 0, 0]}
+          width={1.62}
+          height={1.02}
           onSelect={(a) => onInspect({ kind: "achievement", achievement: a })}
         />
       ))}
 
-      {/* South Terracotta Wall: 3 Framed Honor Museum Plaques (flush at z = -6.658) */}
-      {southHonors.map((achievement, idx) => (
-        <FramedHonorPlaque
-          key={achievement.id}
-          achievement={achievement}
-          position={[xSlots[idx], 1.76, -6.658]}
-          rotation={[0, Math.PI, 0]}
-          onSelect={(a) => onInspect({ kind: "achievement", achievement: a })}
-        />
-      ))}
+      {/* South Terracotta Wall: Framed Honor Plaques flanking South Exit Doorway (x=-2.2..0.4 local) */}
+      <FramedHonorPlaque
+        key={southLeftHonor.id}
+        achievement={southLeftHonor}
+        position={[-4.05, 1.76, -6.658]}
+        rotation={[0, Math.PI, 0]}
+        onSelect={(a) => onInspect({ kind: "achievement", achievement: a })}
+      />
+      <FramedHonorPlaque
+        key={southRightHonor.id}
+        achievement={southRightHonor}
+        position={[1.95, 1.76, -6.658]}
+        rotation={[0, Math.PI, 0]}
+        onSelect={(a) => onInspect({ kind: "achievement", achievement: a })}
+      />
+
+      {/* East Terracotta Wall Center Honor Plaque */}
+      <FramedHonorPlaque
+        key={eastHonor.id}
+        achievement={eastHonor}
+        position={[3.35, 1.76, -12.4]}
+        rotation={[0, -Math.PI / 2, 0]}
+        onSelect={(a) => onInspect({ kind: "achievement", achievement: a })}
+      />
 
       {/* 2 Low-Profile Brass & Glass Honor Vitrines (zero sightline overlap with wall plaques) */}
       <HonorVitrinePedestal
@@ -455,12 +471,12 @@ export function AchievementsRoom({ onInspect }: RoomProps) {
         accentHex="#C89D54"
         nameKey="achievements"
       />
-      <BrassRingChandelier position={[-1.0, 0, -12.5]} radius={0.98} dropY={3.08} />
+      <BrassRingChandelier position={[-1.0, 0, -12.5]} radius={0.98} dropY={3.02} />
       <LuxurySofa
-        position={[1.35, 0, -8.85]}
+        position={[1.55, 0, -8.85]}
         rotation={[0, -2.55, 0]}
         fabricHex="#47554B"
-        width={2.1}
+        width={2.05}
       />
       <MarbleCoffeeTable position={[0.15, 0, -9.65]} darkMarble={false} radius={0.48} height={0.4} />
       <AccentArmchair position={[-3.35, 0, -8.85]} rotation={[0, 2.45, 0]} fabricHex="#DFD5C5" />

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.1",
+    "@samasante/liquid-glass": "^0.1.1",
     "clsx": "^2.1.1",
     "lenis": "^1.1.6",
     "lucide-react": "^0.416.0",

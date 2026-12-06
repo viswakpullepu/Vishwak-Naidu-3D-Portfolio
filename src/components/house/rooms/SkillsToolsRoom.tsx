@@ -42,7 +42,7 @@ function SingleToolPlaque({
       position={position}
       rotation={rotation}
       onPointerOver={(e) => {
-        if (scrollProgressRef && scrollProgressRef.current < 0.085) return;
+        if (scrollProgressRef && scrollProgressRef.current < 0.072) return;
         e.stopPropagation();
         setHovered(true);
         document.body.style.cursor = "pointer";
@@ -52,14 +52,14 @@ function SingleToolPlaque({
         document.body.style.cursor = "auto";
       }}
       onClick={(e) => {
-        if (scrollProgressRef && scrollProgressRef.current < 0.085) return;
+        if (scrollProgressRef && scrollProgressRef.current < 0.072) return;
         e.stopPropagation();
         archAudio.playTap(540);
         window.open(tool.url, "_blank", "noopener,noreferrer");
       }}
     >
       {/* Solid walnut outer museum frame */}
-      <mesh castShadow receiveShadow>
+      <mesh receiveShadow>
         <boxGeometry args={[0.9, 0.72, 0.036]} />
         <meshStandardMaterial
           color={hovered ? "#C89D54" : "#3E2D20"}
@@ -92,7 +92,7 @@ export function SkillsToolsRoom({ onInspect, scrollProgressRef }: RoomProps) {
   const headerPlaque = useMemo(
     () =>
       createArchPlaqueTexture({
-        eyebrow: "06 // SKILLS & TOOLS GALLERY",
+        eyebrow: "04 // SKILLS & TOOLS GALLERY",
         title: "40 Individual Tools",
         subtitle: "Click any tool on all 4 walls to visit its official site",
         meta: "CLICK HEADER FOR SEARCHABLE TOOL INDEX",
@@ -124,7 +124,7 @@ export function SkillsToolsRoom({ onInspect, scrollProgressRef }: RoomProps) {
   const westTools = SKILLS.slice(32, 40);
 
   return (
-    <group>
+    <group position={[0, 0, -9.5]}>
       {/* Woven Studio Rug, Chandelier, Properly Sized Curtain Pair & SE Olive Tree */}
       <WovenRug
         position={[-8.8, 0, -1.5]}

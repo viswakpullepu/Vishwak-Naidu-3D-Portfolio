@@ -39,8 +39,8 @@ export function EntranceFoyerRoom({ onInspect }: RoomProps) {
       createArchPlaqueTexture({
         eyebrow: "RESIDENCE DIRECTORY",
         title: "Gallery Guide",
-        subtitle: "Scroll continuously to walk through each room",
-        body: "02 Certifications (34)  ·  03 Deployments (11)  ·  04 Achievements Hall  ·  05 Greatest Projects  ·  06 Skills & Tools (40)  ·  07 Private Study",
+        subtitle: "Scroll continuously across both levels via the central stairs",
+        body: "Ground: 02 Certs · 03 Deployments · 04 Skills   |   Stairs: Photo Gallery   |   Upper: 05 Honors · 06 Projects · 07 Study",
         meta: "CLICK ANY EXHIBIT OR USE FLOORPLAN BELOW",
         width: 1200,
         height: 760,

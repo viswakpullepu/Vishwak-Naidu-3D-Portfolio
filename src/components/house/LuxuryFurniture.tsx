@@ -460,7 +460,6 @@ export function IndoorOliveTree({
           key={idx}
           position={leaf.pos}
           scale={[leaf.sx, leaf.sy, leaf.sx * 0.92]}
-          castShadow
         >
           <dodecahedronGeometry args={[leaf.r, 1]} />
           <meshStandardMaterial color={leaf.c} roughness={0.88} />

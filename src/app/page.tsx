@@ -3,44 +3,36 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Lenis from "lenis";
-import { ROOMS, TOUR_WAYPOINTS, getRoomByProgress, type RoomId } from "@/data/tour";
+import { ROOMS, getRoomByProgress, type RoomId } from "@/data/tour";
 import { archAudio } from "@/lib/sound";
 import type { InspectionTarget } from "@/types/inspection";
 import { TourHUD } from "@/components/ui/TourHUD";
 import { InspectionDrawer } from "@/components/ui/InspectionDrawer";
 import { EditorialOverview } from "@/components/ui/EditorialOverview";
+import { LoadingCurtain } from "@/components/ui/LoadingCurtain";
+import { RoomFloatingTitle } from "@/components/ui/RoomFloatingTitle";
 
 const ResidenceCanvas = dynamic(
   () => import("@/components/house/ResidenceCanvas").then((m) => m.ResidenceCanvas),
   { ssr: false }
 );
 
-function interpolateCameraXZ(t: number): [number, number] {
-  const clamped = Math.max(0, Math.min(1, t));
-  for (let i = 0; i < TOUR_WAYPOINTS.length - 1; i++) {
-    const a = TOUR_WAYPOINTS[i];
-    const b = TOUR_WAYPOINTS[i + 1];
-    if (clamped >= a.t && clamped <= b.t) {
-      const local = b.t > a.t ? (clamped - a.t) / (b.t - a.t) : 0;
-      const x = a.position[0] + (b.position[0] - a.position[0]) * local;
-      const z = a.position[2] + (b.position[2] - a.position[2]) * local;
-      return [x, z];
-    }
-  }
-  const last = TOUR_WAYPOINTS[TOUR_WAYPOINTS.length - 1];
-  return [last.position[0], last.position[2]];
-}
-
 export default function HomePage() {
   const scrollProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
   const doorSoundFiredRef = useRef(false);
+  const lastRoomIdRef = useRef<RoomId>("entrance");
+  const assetProgressRef = useRef(0);
+  const sceneReadyRef = useRef(false);
+  const sceneReadyAtRef = useRef<number | null>(null);
+  const curtainVisibleRef = useRef(true);
 
-  const [progress, setProgress] = useState(0);
+  const [currentRoomId, setCurrentRoomId] = useState<RoomId>("entrance");
   const [inspectTarget, setInspectTarget] = useState<InspectionTarget | null>(null);
   const [editorialMode, setEditorialMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [sceneReady, setSceneReady] = useState(false);
+  const [curtainVisible, setCurtainVisible] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
 
   // Detect WebGL capability asynchronously on mount so hydration stays clean
   const [webglSupported, setWebglSupported] = useState(true);
@@ -64,24 +56,100 @@ export default function HomePage() {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
+  // Coordinate architectural loading curtain progress and upward reveal
+  useEffect(() => {
+    curtainVisibleRef.current = curtainVisible;
+  }, [curtainVisible]);
+
+  useEffect(() => {
+    if (!curtainVisible || editorialMode || !webglSupported) return;
+
+    const mountTime = performance.now();
+    const MIN_CURTAIN_MS = 500;
+    const ASSET_WAIT_CEILING_MS = 900;
+    let rafId = 0;
+    let currentDisplay = 0;
+    let completedAt: number | null = null;
+    let dismissed = false;
+
+    const tick = (now: number) => {
+      const elapsed = now - mountTime;
+      const minBeatElapsed = elapsed >= MIN_CURTAIN_MS;
+      const isSceneReady = sceneReadyRef.current;
+      const readySince = sceneReadyAtRef.current;
+      const assetsSettled =
+        assetProgressRef.current >= 0.999 ||
+        (readySince !== null && now - readySince >= ASSET_WAIT_CEILING_MS);
+
+      const readyToComplete = isSceneReady && minBeatElapsed && assetsSettled;
+
+      let target: number;
+      if (readyToComplete) {
+        target = 1;
+      } else {
+        const timeRamp = Math.min(0.78, (elapsed / MIN_CURTAIN_MS) * 0.78);
+        const assetComponent = assetProgressRef.current * 0.9;
+        target = Math.min(0.95, Math.max(timeRamp, assetComponent));
+      }
+
+      currentDisplay += (target - currentDisplay) * 0.24;
+      if (target === 1 && currentDisplay > 0.985) {
+        currentDisplay = 1;
+      }
+
+      setLoadProgress((prev) =>
+        Math.abs(currentDisplay - prev) >= 0.015 || currentDisplay === 1 ? currentDisplay : prev
+      );
+
+      if (currentDisplay >= 1) {
+        if (completedAt === null) {
+          completedAt = now;
+        } else if (now - completedAt >= 90 && !dismissed) {
+          dismissed = true;
+          curtainVisibleRef.current = false;
+          setCurtainVisible(false);
+          return;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [curtainVisible, editorialMode, webglSupported]);
+
   // Initialize Lenis smooth scroll + scroll progress tracking
   useEffect(() => {
     if (editorialMode) return;
 
     const lenis = new Lenis({
-      duration: 1.25,
+      duration: 0.72,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 1.35,
+      touchMultiplier: 1.75,
     });
     lenisRef.current = lenis;
 
     const updateFromScroll = () => {
+      if (curtainVisibleRef.current) {
+        if (window.scrollY !== 0) {
+          window.scrollTo(0, 0);
+        }
+        scrollProgressRef.current = 0;
+        return;
+      }
+
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const raw = maxScroll > 0 ? window.scrollY / maxScroll : 0;
       const clamped = Math.max(0, Math.min(1, raw));
       scrollProgressRef.current = clamped;
-      setProgress(clamped);
+
+      const nextRoomId = getRoomByProgress(clamped).id;
+      if (nextRoomId !== lastRoomIdRef.current) {
+        lastRoomIdRef.current = nextRoomId;
+        setCurrentRoomId(nextRoomId);
+      }
 
       if (clamped > 0.035 && !doorSoundFiredRef.current) {
         doorSoundFiredRef.current = true;
@@ -99,17 +167,40 @@ export default function HomePage() {
     };
     rafId = requestAnimationFrame(raf);
 
-    window.addEventListener("scroll", updateFromScroll, { passive: true });
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", updateFromScroll);
       lenis.destroy();
       lenisRef.current = null;
     };
   }, [editorialMode]);
 
-  const currentRoom = useMemo(() => getRoomByProgress(progress), [progress]);
-  const cameraXZ = useMemo(() => interpolateCameraXZ(progress), [progress]);
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (inspectTarget || curtainVisible) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [inspectTarget, curtainVisible]);
+
+  const currentRoom = useMemo(
+    () => ROOMS.find((r) => r.id === currentRoomId) ?? ROOMS[0],
+    [currentRoomId]
+  );
+
+  const handleSceneReady = useCallback(() => {
+    if (!sceneReadyRef.current) {
+      sceneReadyRef.current = true;
+      sceneReadyAtRef.current = performance.now();
+    }
+  }, []);
+
+  const handleLoadProgress = useCallback((value: number) => {
+    if (value > assetProgressRef.current) {
+      assetProgressRef.current = value;
+    }
+  }, []);
 
   const handleToggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
@@ -128,7 +219,7 @@ export default function HomePage() {
     const targetY = room.focusT * maxScroll;
 
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 1.5 });
+      lenisRef.current.scrollTo(targetY, { duration: 0.95 });
     } else {
       window.scrollTo({ top: targetY, behavior: "smooth" });
     }
@@ -148,8 +239,8 @@ export default function HomePage() {
         />
       ) : (
         <main className="relative w-full">
-          {/* 1120vh Architectural Walkthrough Track */}
-          <div className="h-[1120vh] w-full" aria-hidden="true" />
+          {/* 820vh Two-Story Architectural Walkthrough Track */}
+          <div className="h-[820vh] w-full" aria-hidden="true" />
 
           {/* Full-bleed Fixed 3D Architectural Residence Viewport */}
           <div className="fixed inset-0 z-10 h-[100dvh] w-full overflow-hidden bg-[#ECE7DC]">
@@ -157,27 +248,16 @@ export default function HomePage() {
               scrollProgressRef={scrollProgressRef}
               onInspect={(t) => {
                 // Prevent accidental interior popup clicks while standing at the exterior entrance
-                if (scrollProgressRef.current < 0.085) return;
+                if (curtainVisibleRef.current || scrollProgressRef.current < 0.072) return;
                 setInspectTarget(t);
               }}
-              onSceneReady={() => setSceneReady(true)}
+              onSceneReady={handleSceneReady}
+              onLoadProgress={handleLoadProgress}
             />
-
-            {/* Subtle initial architectural loading curtain */}
-            {!sceneReady && (
-              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#F6F4EF] transition-opacity duration-500">
-                <div className="font-display text-3xl text-[#181614]">Vishwak Pullepu</div>
-                <div className="mt-2 font-mono text-xs uppercase tracking-[0.2em] text-[#92400E]">
-                  Preparing 3D Architectural Residence
-                </div>
-              </div>
-            )}
           </div>
 
           <TourHUD
-            progress={progress}
             currentRoom={currentRoom}
-            cameraXZ={cameraXZ}
             soundEnabled={soundEnabled}
             onToggleSound={handleToggleSound}
             onJumpToRoom={handleJumpToRoom}
@@ -186,6 +266,16 @@ export default function HomePage() {
               window.scrollTo(0, 0);
               setEditorialMode(true);
             }}
+          />
+
+          <RoomFloatingTitle
+            scrollProgressRef={scrollProgressRef}
+            hidden={curtainVisible || inspectTarget !== null}
+          />
+
+          <LoadingCurtain
+            visible={curtainVisible && !editorialMode && webglSupported}
+            progress={loadProgress}
           />
         </main>
       )}

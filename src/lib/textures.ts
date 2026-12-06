@@ -21,7 +21,7 @@ function configureTexture(
   isColor: boolean,
   repeatX = 1,
   repeatY = 1,
-  anisotropy = 16
+  anisotropy = 2
 ) {
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
@@ -35,12 +35,19 @@ function configureTexture(
   return tex;
 }
 
-function heightToNormalTexture(
+interface PBRCanvasCacheEntry {
+  colorCanvas: HTMLCanvasElement;
+  roughCanvas: HTMLCanvasElement;
+  normalCanvas: HTMLCanvasElement;
+}
+
+const basePbrCache = new Map<string, PBRCanvasCacheEntry>();
+const pbrCache = new Map<string, PBRTextureSet>();
+
+function buildNormalCanvas(
   heightCanvas: HTMLCanvasElement,
-  strength: number,
-  repeatX: number,
-  repeatY: number
-): THREE.CanvasTexture {
+  strength: number
+): HTMLCanvasElement {
   const w = heightCanvas.width;
   const h = heightCanvas.height;
   const hCtx = heightCanvas.getContext("2d")!;
@@ -74,92 +81,113 @@ function heightToNormalTexture(
     }
   }
   nCtx.putImageData(dst, 0, 0);
-  return configureTexture(new THREE.CanvasTexture(nCanvas), false, repeatX, repeatY);
+  return nCanvas;
 }
 
-const pbrCache = new Map<string, PBRTextureSet>();
+function instantiatePbrSet(
+  entry: PBRCanvasCacheEntry,
+  repeatX: number,
+  repeatY: number
+): PBRTextureSet {
+  return {
+    map: configureTexture(new THREE.CanvasTexture(entry.colorCanvas), true, repeatX, repeatY),
+    roughnessMap: configureTexture(new THREE.CanvasTexture(entry.roughCanvas), false, repeatX, repeatY),
+    normalMap: configureTexture(new THREE.CanvasTexture(entry.normalCanvas), false, repeatX, repeatY),
+  };
+}
 
 export function getOakFloorTextures(repeatX = 5, repeatY = 5): PBRTextureSet {
   const key = `oak-${repeatX}-${repeatY}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 1024;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  const heightCanvas = document.createElement("canvas");
-  colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
-  colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
+  let base = basePbrCache.get("oak");
+  if (!base) {
+    const logical = 1024;
+    const texSize = 256;
+    const scale = texSize / logical;
+    const colorCanvas = document.createElement("canvas");
+    const roughCanvas = document.createElement("canvas");
+    const heightCanvas = document.createElement("canvas");
+    colorCanvas.width = roughCanvas.width = heightCanvas.width = texSize;
+    colorCanvas.height = roughCanvas.height = heightCanvas.height = texSize;
 
-  const cCtx = colorCanvas.getContext("2d")!;
-  const rCtx = roughCanvas.getContext("2d")!;
-  const hCtx = heightCanvas.getContext("2d")!;
+    const cCtx = colorCanvas.getContext("2d")!;
+    const rCtx = roughCanvas.getContext("2d")!;
+    const hCtx = heightCanvas.getContext("2d")!;
+    cCtx.scale(scale, scale);
+    rCtx.scale(scale, scale);
+    hCtx.scale(scale, scale);
 
-  const rows = 8;
-  const plankH = size / rows;
+    const rows = 8;
+    const plankH = logical / rows;
 
-  for (let row = 0; row < rows; row++) {
-    const y0 = row * plankH;
-    const stagger = ((row * 313) % 512) + 80;
-    const joints = [0, stagger, size];
+    for (let row = 0; row < rows; row++) {
+      const y0 = row * plankH;
+      const stagger = ((row * 313) % 512) + 80;
+      const joints = [0, stagger, logical];
 
-    for (let j = 0; j < joints.length - 1; j++) {
-      const x0 = joints[j];
-      const w = joints[j + 1] - x0;
-      const tone = hash2(row, j);
-      // Richer honeyed European oak tone
-      const baseR = Math.round(186 + (tone - 0.5) * 22);
-      const baseG = Math.round(152 + (tone - 0.5) * 18);
-      const baseB = Math.round(112 + (tone - 0.5) * 14);
+      for (let j = 0; j < joints.length - 1; j++) {
+        const x0 = joints[j];
+        const w = joints[j + 1] - x0;
+        const tone = hash2(row, j);
+        // Richer honeyed European oak tone
+        const baseR = Math.round(186 + (tone - 0.5) * 22);
+        const baseG = Math.round(152 + (tone - 0.5) * 18);
+        const baseB = Math.round(112 + (tone - 0.5) * 14);
 
-      cCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
-      cCtx.fillRect(x0, y0, w, plankH);
+        cCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
+        cCtx.fillRect(x0, y0, w, plankH);
 
-      const roughVal = Math.round(108 + (tone - 0.5) * 28);
-      rCtx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
-      rCtx.fillRect(x0, y0, w, plankH);
+        const roughVal = Math.round(108 + (tone - 0.5) * 28);
+        rCtx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+        rCtx.fillRect(x0, y0, w, plankH);
 
-      hCtx.fillStyle = "rgb(200,200,200)";
-      hCtx.fillRect(x0, y0, w, plankH);
+        hCtx.fillStyle = "rgb(200,200,200)";
+        hCtx.fillRect(x0, y0, w, plankH);
 
-      for (let g = 0; g < 52; g++) {
-        const gy = y0 + (g / 52) * plankH;
-        const alpha = 0.04 + hash2(row * 17 + g, j) * 0.06;
-        cCtx.strokeStyle =
-          g % 3 === 0 ? `rgba(92, 64, 38, ${alpha})` : `rgba(222, 196, 160, ${alpha * 0.75})`;
-        cCtx.lineWidth = 1 + (g % 2);
-        cCtx.beginPath();
-        cCtx.moveTo(x0, gy);
-        const wave = (hash2(g, row) - 0.5) * 4;
-        cCtx.bezierCurveTo(x0 + w * 0.33, gy + wave, x0 + w * 0.66, gy - wave, x0 + w, gy);
-        cCtx.stroke();
+        for (let g = 0; g < 44; g++) {
+          const gy = y0 + (g / 44) * plankH;
+          const alpha = 0.04 + hash2(row * 17 + g, j) * 0.06;
+          cCtx.strokeStyle =
+            g % 3 === 0 ? `rgba(92, 64, 38, ${alpha})` : `rgba(222, 196, 160, ${alpha * 0.75})`;
+          cCtx.lineWidth = 1 + (g % 2);
+          cCtx.beginPath();
+          cCtx.moveTo(x0, gy);
+          const wave = (hash2(g, row) - 0.5) * 4;
+          cCtx.bezierCurveTo(x0 + w * 0.33, gy + wave, x0 + w * 0.66, gy - wave, x0 + w, gy);
+          cCtx.stroke();
 
-        hCtx.strokeStyle = "rgba(170,170,170,0.24)";
-        hCtx.lineWidth = 1;
-        hCtx.beginPath();
-        hCtx.moveTo(x0, gy);
-        hCtx.lineTo(x0 + w, gy);
-        hCtx.stroke();
+          hCtx.strokeStyle = "rgba(170,170,170,0.24)";
+          hCtx.lineWidth = 1;
+          hCtx.beginPath();
+          hCtx.moveTo(x0, gy);
+          hCtx.lineTo(x0 + w, gy);
+          hCtx.stroke();
+        }
       }
+
+      cCtx.fillStyle = "rgba(68, 48, 30, 0.5)";
+      cCtx.fillRect(0, y0, logical, 2.5);
+      hCtx.fillStyle = "rgb(45,45,45)";
+      hCtx.fillRect(0, y0, logical, 3);
+      rCtx.fillStyle = "rgb(215,215,215)";
+      rCtx.fillRect(0, y0, logical, 3);
+
+      cCtx.fillStyle = "rgba(68, 48, 30, 0.46)";
+      cCtx.fillRect(stagger, y0, 2.5, plankH);
+      hCtx.fillStyle = "rgb(45,45,45)";
+      hCtx.fillRect(stagger, y0, 3, plankH);
     }
 
-    cCtx.fillStyle = "rgba(68, 48, 30, 0.5)";
-    cCtx.fillRect(0, y0, size, 2.5);
-    hCtx.fillStyle = "rgb(45,45,45)";
-    hCtx.fillRect(0, y0, size, 3);
-    rCtx.fillStyle = "rgb(215,215,215)";
-    rCtx.fillRect(0, y0, size, 3);
-
-    cCtx.fillStyle = "rgba(68, 48, 30, 0.46)";
-    cCtx.fillRect(stagger, y0, 2.5, plankH);
-    hCtx.fillStyle = "rgb(45,45,45)";
-    hCtx.fillRect(stagger, y0, 3, plankH);
+    base = {
+      colorCanvas,
+      roughCanvas,
+      normalCanvas: buildNormalCanvas(heightCanvas, 1.8),
+    };
+    basePbrCache.set("oak", base);
   }
 
-  const set: PBRTextureSet = {
-    map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, repeatX, repeatY),
-    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, repeatX, repeatY),
-    normalMap: heightToNormalTexture(heightCanvas, 1.8, repeatX, repeatY),
-  };
+  const set = instantiatePbrSet(base, repeatX, repeatY);
   pbrCache.set(key, set);
   return set;
 }
@@ -168,61 +196,72 @@ export function getTravertineTextures(repeatX = 3, repeatY = 3): PBRTextureSet {
   const key = `travertine-${repeatX}-${repeatY}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 1024;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  const heightCanvas = document.createElement("canvas");
-  colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
-  colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
+  let base = basePbrCache.get("travertine");
+  if (!base) {
+    const logical = 1024;
+    const texSize = 256;
+    const scale = texSize / logical;
+    const colorCanvas = document.createElement("canvas");
+    const roughCanvas = document.createElement("canvas");
+    const heightCanvas = document.createElement("canvas");
+    colorCanvas.width = roughCanvas.width = heightCanvas.width = texSize;
+    colorCanvas.height = roughCanvas.height = heightCanvas.height = texSize;
 
-  const cCtx = colorCanvas.getContext("2d")!;
-  const rCtx = roughCanvas.getContext("2d")!;
-  const hCtx = heightCanvas.getContext("2d")!;
+    const cCtx = colorCanvas.getContext("2d")!;
+    const rCtx = roughCanvas.getContext("2d")!;
+    const hCtx = heightCanvas.getContext("2d")!;
+    cCtx.scale(scale, scale);
+    rCtx.scale(scale, scale);
+    hCtx.scale(scale, scale);
 
-  cCtx.fillStyle = "#DFD5C5";
-  cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = "rgb(162,162,162)";
-  rCtx.fillRect(0, 0, size, size);
-  hCtx.fillStyle = "rgb(195,195,195)";
-  hCtx.fillRect(0, 0, size, size);
+    cCtx.fillStyle = "#DFD5C5";
+    cCtx.fillRect(0, 0, logical, logical);
+    rCtx.fillStyle = "rgb(162,162,162)";
+    rCtx.fillRect(0, 0, logical, logical);
+    hCtx.fillStyle = "rgb(195,195,195)";
+    hCtx.fillRect(0, 0, logical, logical);
 
-  for (let i = 0; i < 180; i++) {
-    const y = (i / 180) * size;
-    const h = 2 + hash2(i, 4) * 6;
-    const light = i % 2 === 0;
-    cCtx.fillStyle = light ? "rgba(246, 240, 230, 0.24)" : "rgba(182, 168, 148, 0.2)";
-    cCtx.fillRect(0, y, size, h);
-    hCtx.fillStyle = light ? "rgba(215,215,215,0.25)" : "rgba(165,165,165,0.2)";
-    hCtx.fillRect(0, y, size, h);
+    for (let i = 0; i < 160; i++) {
+      const y = (i / 160) * logical;
+      const h = 2 + hash2(i, 4) * 6;
+      const light = i % 2 === 0;
+      cCtx.fillStyle = light ? "rgba(246, 240, 230, 0.24)" : "rgba(182, 168, 148, 0.2)";
+      cCtx.fillRect(0, y, logical, h);
+      hCtx.fillStyle = light ? "rgba(215,215,215,0.25)" : "rgba(165,165,165,0.2)";
+      hCtx.fillRect(0, y, logical, h);
+    }
+
+    const step = logical / 2;
+    cCtx.strokeStyle = "rgba(138, 126, 108, 0.5)";
+    cCtx.lineWidth = 3;
+    hCtx.strokeStyle = "rgb(85,85,85)";
+    hCtx.lineWidth = 4;
+    for (let k = 0; k <= 2; k++) {
+      const p = k * step;
+      cCtx.beginPath();
+      cCtx.moveTo(p, 0);
+      cCtx.lineTo(p, logical);
+      cCtx.moveTo(0, p);
+      cCtx.lineTo(logical, p);
+      cCtx.stroke();
+
+      hCtx.beginPath();
+      hCtx.moveTo(p, 0);
+      hCtx.lineTo(p, logical);
+      hCtx.moveTo(0, p);
+      hCtx.lineTo(logical, p);
+      hCtx.stroke();
+    }
+
+    base = {
+      colorCanvas,
+      roughCanvas,
+      normalCanvas: buildNormalCanvas(heightCanvas, 1.4),
+    };
+    basePbrCache.set("travertine", base);
   }
 
-  const step = size / 2;
-  cCtx.strokeStyle = "rgba(138, 126, 108, 0.5)";
-  cCtx.lineWidth = 3;
-  hCtx.strokeStyle = "rgb(85,85,85)";
-  hCtx.lineWidth = 4;
-  for (let k = 0; k <= 2; k++) {
-    const p = k * step;
-    cCtx.beginPath();
-    cCtx.moveTo(p, 0);
-    cCtx.lineTo(p, size);
-    cCtx.moveTo(0, p);
-    cCtx.lineTo(size, p);
-    cCtx.stroke();
-
-    hCtx.beginPath();
-    hCtx.moveTo(p, 0);
-    hCtx.lineTo(p, size);
-    hCtx.moveTo(0, p);
-    hCtx.lineTo(size, p);
-    hCtx.stroke();
-  }
-
-  const set: PBRTextureSet = {
-    map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, repeatX, repeatY),
-    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, repeatX, repeatY),
-    normalMap: heightToNormalTexture(heightCanvas, 1.4, repeatX, repeatY),
-  };
+  const set = instantiatePbrSet(base, repeatX, repeatY);
   pbrCache.set(key, set);
   return set;
 }
@@ -242,72 +281,84 @@ export function getVenetianPlasterTextures(
   const key = `venetian-${nameKey}-${repeatX}-${repeatY}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 512;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  const heightCanvas = document.createElement("canvas");
-  colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
-  colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
+  const baseKey = `venetian-${nameKey}`;
+  let base = basePbrCache.get(baseKey);
+  if (!base) {
+    const logical = 512;
+    const size = 256;
+    const scale = size / logical;
+    const colorCanvas = document.createElement("canvas");
+    const roughCanvas = document.createElement("canvas");
+    const heightCanvas = document.createElement("canvas");
+    colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
+    colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
 
-  const cCtx = colorCanvas.getContext("2d")!;
-  const rCtx = roughCanvas.getContext("2d")!;
-  const hCtx = heightCanvas.getContext("2d")!;
+    const cCtx = colorCanvas.getContext("2d")!;
+    const rCtx = roughCanvas.getContext("2d")!;
+    const hCtx = heightCanvas.getContext("2d")!;
+    cCtx.scale(scale, scale);
+    rCtx.scale(scale, scale);
+    hCtx.scale(scale, scale);
 
-  cCtx.fillStyle = baseHex;
-  cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = "rgb(194,194,194)";
-  rCtx.fillRect(0, 0, size, size);
-  hCtx.fillStyle = "rgb(186,186,186)";
-  hCtx.fillRect(0, 0, size, size);
+    cCtx.fillStyle = baseHex;
+    cCtx.fillRect(0, 0, logical, logical);
+    rCtx.fillStyle = "rgb(194,194,194)";
+    rCtx.fillRect(0, 0, logical, logical);
+    hCtx.fillStyle = "rgb(186,186,186)";
+    hCtx.fillRect(0, 0, logical, logical);
 
-  const cloudCol = new THREE.Color(cloudHex);
-  const baseCol = new THREE.Color(baseHex);
-  const highlightCol = baseCol.clone().lerp(new THREE.Color("#FFFFFF"), 0.065);
+    const cloudCol = new THREE.Color(cloudHex);
+    const baseCol = new THREE.Color(baseHex);
+    const highlightCol = baseCol.clone().lerp(new THREE.Color("#FFFFFF"), 0.065);
 
-  const offsets = [-size, 0, size];
+    const offsets = [-logical, 0, logical];
 
-  for (let i = 0; i < 120; i++) {
-    const cx = hash2(i, 1) * size;
-    const cy = hash2(i, 2) * size;
-    const rad = 42 + hash2(i, 3) * 76;
-    const col = i % 2 === 0 ? cloudCol : highlightCol;
-    const r = Math.round(col.r * 255);
-    const g = Math.round(col.g * 255);
-    const b = Math.round(col.b * 255);
-    const rShade = i % 2 === 0 ? "rgba(168,168,168,0.12)" : "rgba(216,216,216,0.12)";
-    const hShade = i % 2 === 0 ? "rgba(170,170,170,0.08)" : "rgba(204,204,204,0.08)";
+    for (let i = 0; i < 90; i++) {
+      const cx = hash2(i, 1) * logical;
+      const cy = hash2(i, 2) * logical;
+      const rad = 42 + hash2(i, 3) * 76;
+      const col = i % 2 === 0 ? cloudCol : highlightCol;
+      const r = Math.round(col.r * 255);
+      const g = Math.round(col.g * 255);
+      const b = Math.round(col.b * 255);
+      const rShade = i % 2 === 0 ? "rgba(168,168,168,0.12)" : "rgba(216,216,216,0.12)";
+      const hShade = i % 2 === 0 ? "rgba(170,170,170,0.08)" : "rgba(204,204,204,0.08)";
 
-    for (const ox of offsets) {
-      const wx = cx + ox;
-      if (wx + rad < 0 || wx - rad > size) continue;
-      for (const oy of offsets) {
-        const wy = cy + oy;
-        if (wy + rad < 0 || wy - rad > size) continue;
+      for (const ox of offsets) {
+        const wx = cx + ox;
+        if (wx + rad < 0 || wx - rad > logical) continue;
+        for (const oy of offsets) {
+          const wy = cy + oy;
+          if (wy + rad < 0 || wy - rad > logical) continue;
 
-        const grad = cCtx.createRadialGradient(wx, wy, 2, wx, wy, rad);
-        grad.addColorStop(0, `rgba(${r},${g},${b},0.15)`);
-        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        cCtx.fillStyle = grad;
-        cCtx.fillRect(wx - rad, wy - rad, rad * 2, rad * 2);
+          const grad = cCtx.createRadialGradient(wx, wy, 2, wx, wy, rad);
+          grad.addColorStop(0, `rgba(${r},${g},${b},0.15)`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          cCtx.fillStyle = grad;
+          cCtx.fillRect(wx - rad, wy - rad, rad * 2, rad * 2);
 
-        rCtx.fillStyle = rShade;
-        rCtx.beginPath();
-        rCtx.arc(wx, wy, rad * 0.45, 0, Math.PI * 2);
-        rCtx.fill();
+          rCtx.fillStyle = rShade;
+          rCtx.beginPath();
+          rCtx.arc(wx, wy, rad * 0.45, 0, Math.PI * 2);
+          rCtx.fill();
 
-        hCtx.fillStyle = hShade;
-        hCtx.beginPath();
-        hCtx.arc(wx, wy, rad * 0.38, 0, Math.PI * 2);
-        hCtx.fill();
+          hCtx.fillStyle = hShade;
+          hCtx.beginPath();
+          hCtx.arc(wx, wy, rad * 0.38, 0, Math.PI * 2);
+          hCtx.fill();
+        }
       }
     }
+
+    base = {
+      colorCanvas,
+      roughCanvas,
+      normalCanvas: buildNormalCanvas(heightCanvas, 0.55),
+    };
+    basePbrCache.set(baseKey, base);
   }
 
-  const set: PBRTextureSet = {
-    map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, repeatX, repeatY),
-    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, repeatX, repeatY),
-    normalMap: heightToNormalTexture(heightCanvas, 0.55, repeatX, repeatY),
-  };
+  const set = instantiatePbrSet(base, repeatX, repeatY);
   pbrCache.set(key, set);
   return set;
 }
@@ -316,47 +367,58 @@ export function getWalnutTextures(repeatX = 1, repeatY = 1): PBRTextureSet {
   const key = `walnut-${repeatX}-${repeatY}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 512;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  const heightCanvas = document.createElement("canvas");
-  colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
-  colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
+  let base = basePbrCache.get("walnut");
+  if (!base) {
+    const size = 256;
+    const logical = 512;
+    const scale = size / logical;
+    const colorCanvas = document.createElement("canvas");
+    const roughCanvas = document.createElement("canvas");
+    const heightCanvas = document.createElement("canvas");
+    colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
+    colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
 
-  const cCtx = colorCanvas.getContext("2d")!;
-  const rCtx = roughCanvas.getContext("2d")!;
-  const hCtx = heightCanvas.getContext("2d")!;
+    const cCtx = colorCanvas.getContext("2d")!;
+    const rCtx = roughCanvas.getContext("2d")!;
+    const hCtx = heightCanvas.getContext("2d")!;
+    cCtx.scale(scale, scale);
+    rCtx.scale(scale, scale);
+    hCtx.scale(scale, scale);
 
-  cCtx.fillStyle = "#533A28";
-  cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = "rgb(106,106,106)";
-  rCtx.fillRect(0, 0, size, size);
-  hCtx.fillStyle = "rgb(180,180,180)";
-  hCtx.fillRect(0, 0, size, size);
+    cCtx.fillStyle = "#533A28";
+    cCtx.fillRect(0, 0, logical, logical);
+    rCtx.fillStyle = "rgb(106,106,106)";
+    rCtx.fillRect(0, 0, logical, logical);
+    hCtx.fillStyle = "rgb(180,180,180)";
+    hCtx.fillRect(0, 0, logical, logical);
 
-  for (let i = 0; i < 150; i++) {
-    const y = (i / 150) * size;
-    cCtx.strokeStyle = i % 3 === 0 ? "rgba(38, 24, 15, 0.28)" : "rgba(116, 82, 58, 0.18)";
-    cCtx.lineWidth = 1.5 + (i % 3);
-    cCtx.beginPath();
-    cCtx.moveTo(0, y);
-    const wave = (hash2(i, 9) - 0.5) * 6;
-    cCtx.bezierCurveTo(size * 0.35, y + wave, size * 0.65, y - wave, size, y);
-    cCtx.stroke();
+    for (let i = 0; i < 120; i++) {
+      const y = (i / 120) * logical;
+      cCtx.strokeStyle = i % 3 === 0 ? "rgba(38, 24, 15, 0.28)" : "rgba(116, 82, 58, 0.18)";
+      cCtx.lineWidth = 1.5 + (i % 3);
+      cCtx.beginPath();
+      cCtx.moveTo(0, y);
+      const wave = (hash2(i, 9) - 0.5) * 6;
+      cCtx.bezierCurveTo(logical * 0.35, y + wave, logical * 0.65, y - wave, logical, y);
+      cCtx.stroke();
 
-    hCtx.strokeStyle = "rgba(152,152,152,0.22)";
-    hCtx.lineWidth = 1;
-    hCtx.beginPath();
-    hCtx.moveTo(0, y);
-    hCtx.lineTo(size, y);
-    hCtx.stroke();
+      hCtx.strokeStyle = "rgba(152,152,152,0.22)";
+      hCtx.lineWidth = 1;
+      hCtx.beginPath();
+      hCtx.moveTo(0, y);
+      hCtx.lineTo(logical, y);
+      hCtx.stroke();
+    }
+
+    base = {
+      colorCanvas,
+      roughCanvas,
+      normalCanvas: buildNormalCanvas(heightCanvas, 1.0),
+    };
+    basePbrCache.set("walnut", base);
   }
 
-  const set: PBRTextureSet = {
-    map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, repeatX, repeatY),
-    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, repeatX, repeatY),
-    normalMap: heightToNormalTexture(heightCanvas, 1.0, repeatX, repeatY),
-  };
+  const set = instantiatePbrSet(base, repeatX, repeatY);
   pbrCache.set(key, set);
   return set;
 }
@@ -366,47 +428,58 @@ export function getFlutedWalnutTextures(repeatX = 3, repeatY = 1): PBRTextureSet
   const key = `fluted-${repeatX}-${repeatY}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 512;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  const heightCanvas = document.createElement("canvas");
-  colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
-  colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
+  let base = basePbrCache.get("fluted");
+  if (!base) {
+    const size = 256;
+    const logical = 512;
+    const scale = size / logical;
+    const colorCanvas = document.createElement("canvas");
+    const roughCanvas = document.createElement("canvas");
+    const heightCanvas = document.createElement("canvas");
+    colorCanvas.width = roughCanvas.width = heightCanvas.width = size;
+    colorCanvas.height = roughCanvas.height = heightCanvas.height = size;
 
-  const cCtx = colorCanvas.getContext("2d")!;
-  const rCtx = roughCanvas.getContext("2d")!;
-  const hCtx = heightCanvas.getContext("2d")!;
+    const cCtx = colorCanvas.getContext("2d")!;
+    const rCtx = roughCanvas.getContext("2d")!;
+    const hCtx = heightCanvas.getContext("2d")!;
+    cCtx.scale(scale, scale);
+    rCtx.scale(scale, scale);
+    hCtx.scale(scale, scale);
 
-  const slats = 10;
-  const slatW = size / slats;
-  for (let i = 0; i < slats; i++) {
-    const x = i * slatW;
-    // Recessed acoustic felt shadow gap
-    cCtx.fillStyle = "#2A221D";
-    cCtx.fillRect(x, 0, slatW * 0.24, size);
-    rCtx.fillStyle = "rgb(225,225,225)";
-    rCtx.fillRect(x, 0, slatW * 0.24, size);
-    hCtx.fillStyle = "rgb(75,75,75)";
-    hCtx.fillRect(x, 0, slatW * 0.24, size);
+    const slats = 10;
+    const slatW = logical / slats;
+    for (let i = 0; i < slats; i++) {
+      const x = i * slatW;
+      // Recessed acoustic felt shadow gap
+      cCtx.fillStyle = "#2A221D";
+      cCtx.fillRect(x, 0, slatW * 0.24, logical);
+      rCtx.fillStyle = "rgb(225,225,225)";
+      rCtx.fillRect(x, 0, slatW * 0.24, logical);
+      hCtx.fillStyle = "rgb(75,75,75)";
+      hCtx.fillRect(x, 0, slatW * 0.24, logical);
 
-    // Warm oiled walnut slat face
-    const tone = hash2(i, 7);
-    const r = Math.round(96 + (tone - 0.5) * 10);
-    const g = Math.round(68 + (tone - 0.5) * 8);
-    const b = Math.round(47 + (tone - 0.5) * 6);
-    cCtx.fillStyle = `rgb(${r},${g},${b})`;
-    cCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, size);
-    rCtx.fillStyle = "rgb(116,116,116)";
-    rCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, size);
-    hCtx.fillStyle = "rgb(220,220,220)";
-    hCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, size);
+      // Warm oiled walnut slat face
+      const tone = hash2(i, 7);
+      const r = Math.round(96 + (tone - 0.5) * 10);
+      const g = Math.round(68 + (tone - 0.5) * 8);
+      const b = Math.round(47 + (tone - 0.5) * 6);
+      cCtx.fillStyle = `rgb(${r},${g},${b})`;
+      cCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, logical);
+      rCtx.fillStyle = "rgb(116,116,116)";
+      rCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, logical);
+      hCtx.fillStyle = "rgb(220,220,220)";
+      hCtx.fillRect(x + slatW * 0.24, 0, slatW * 0.76, logical);
+    }
+
+    base = {
+      colorCanvas,
+      roughCanvas,
+      normalCanvas: buildNormalCanvas(heightCanvas, 1.8),
+    };
+    basePbrCache.set("fluted", base);
   }
 
-  const set: PBRTextureSet = {
-    map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, repeatX, repeatY),
-    roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, repeatX, repeatY),
-    normalMap: heightToNormalTexture(heightCanvas, 1.8, repeatX, repeatY),
-  };
+  const set = instantiatePbrSet(base, repeatX, repeatY);
   pbrCache.set(key, set);
   return set;
 }
@@ -416,7 +489,9 @@ export function getMarbleTextures(dark = false): PBRTextureSet {
   const key = `marble-${dark ? "nero" : "calacatta"}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 1024;
+  const logical = 1024;
+  const size = 256;
+  const scale = size / logical;
   const colorCanvas = document.createElement("canvas");
   const roughCanvas = document.createElement("canvas");
   const heightCanvas = document.createElement("canvas");
@@ -426,18 +501,21 @@ export function getMarbleTextures(dark = false): PBRTextureSet {
   const cCtx = colorCanvas.getContext("2d")!;
   const rCtx = roughCanvas.getContext("2d")!;
   const hCtx = heightCanvas.getContext("2d")!;
+  cCtx.scale(scale, scale);
+  rCtx.scale(scale, scale);
+  hCtx.scale(scale, scale);
 
   cCtx.fillStyle = dark ? "#1C1B1A" : "#F3EFE7";
-  cCtx.fillRect(0, 0, size, size);
+  cCtx.fillRect(0, 0, logical, logical);
   rCtx.fillStyle = "rgb(46,46,46)";
-  rCtx.fillRect(0, 0, size, size);
+  rCtx.fillRect(0, 0, logical, logical);
   hCtx.fillStyle = "rgb(200,200,200)";
-  hCtx.fillRect(0, 0, size, size);
+  hCtx.fillRect(0, 0, logical, logical);
 
   // Soft mineral clouding
-  for (let i = 0; i < 45; i++) {
-    const x = hash2(i, 11) * size;
-    const y = hash2(i, 13) * size;
+  for (let i = 0; i < 40; i++) {
+    const x = hash2(i, 11) * logical;
+    const y = hash2(i, 13) * logical;
     const rad = 80 + hash2(i, 17) * 140;
     const grad = cCtx.createRadialGradient(x, y, 4, x, y, rad);
     grad.addColorStop(
@@ -460,12 +538,12 @@ export function getMarbleTextures(dark = false): PBRTextureSet {
         : "rgba(145, 138, 128, 0.32)";
     cCtx.lineWidth = 1.5 + (v % 3) * 1.2;
     cCtx.beginPath();
-    let vx = hash2(v, 31) * size;
+    let vx = hash2(v, 31) * logical;
     let vy = 0;
     cCtx.moveTo(vx, vy);
     for (let s = 1; s <= 12; s++) {
       vx += (hash2(v * 13 + s, 5) - 0.35) * 140;
-      vy = (s / 12) * size;
+      vy = (s / 12) * logical;
       cCtx.lineTo(vx, vy);
     }
     cCtx.stroke();
@@ -474,7 +552,7 @@ export function getMarbleTextures(dark = false): PBRTextureSet {
   const set: PBRTextureSet = {
     map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, 1, 1),
     roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, 1, 1),
-    normalMap: heightToNormalTexture(heightCanvas, 0.5, 1, 1),
+    normalMap: configureTexture(new THREE.CanvasTexture(buildNormalCanvas(heightCanvas, 0.5)), false, 1, 1),
   };
   pbrCache.set(key, set);
   return set;
@@ -490,7 +568,9 @@ export function getWovenRugTextures(
   const key = `rug-${nameKey}`;
   if (pbrCache.has(key)) return pbrCache.get(key)!;
 
-  const size = 1024;
+  const logical = 1024;
+  const size = 256;
+  const scale = size / logical;
   const colorCanvas = document.createElement("canvas");
   const roughCanvas = document.createElement("canvas");
   const heightCanvas = document.createElement("canvas");
@@ -500,48 +580,60 @@ export function getWovenRugTextures(
   const cCtx = colorCanvas.getContext("2d")!;
   const rCtx = roughCanvas.getContext("2d")!;
   const hCtx = heightCanvas.getContext("2d")!;
+  cCtx.scale(scale, scale);
+  rCtx.scale(scale, scale);
+  hCtx.scale(scale, scale);
 
   cCtx.fillStyle = baseHex;
-  cCtx.fillRect(0, 0, size, size);
+  cCtx.fillRect(0, 0, logical, logical);
   rCtx.fillStyle = "rgb(236,236,236)";
-  rCtx.fillRect(0, 0, size, size);
+  rCtx.fillRect(0, 0, logical, logical);
   hCtx.fillStyle = "rgb(180,180,180)";
-  hCtx.fillRect(0, 0, size, size);
+  hCtx.fillRect(0, 0, logical, logical);
 
   // Fine woven weft/warp threads
-  for (let i = 0; i < size; i += 4) {
-    cCtx.fillStyle = i % 8 === 0 ? "rgba(0,0,0,0.035)" : "rgba(255,255,255,0.04)";
-    cCtx.fillRect(0, i, size, 2);
-    cCtx.fillRect(i, 0, 2, size);
-    hCtx.fillStyle = i % 8 === 0 ? "rgba(130,130,130,0.35)" : "rgba(220,220,220,0.35)";
-    hCtx.fillRect(0, i, size, 2);
+  for (let i = 0; i < logical; i += 6) {
+    cCtx.fillStyle = i % 12 === 0 ? "rgba(0,0,0,0.035)" : "rgba(255,255,255,0.04)";
+    cCtx.fillRect(0, i, logical, 2.5);
+    cCtx.fillRect(i, 0, 2.5, logical);
+    hCtx.fillStyle = i % 12 === 0 ? "rgba(130,130,130,0.35)" : "rgba(220,220,220,0.35)";
+    hCtx.fillRect(0, i, logical, 2.5);
   }
 
   // Architectural double frame border
   cCtx.strokeStyle = borderHex;
   cCtx.lineWidth = 44;
-  cCtx.strokeRect(56, 56, size - 112, size - 112);
+  cCtx.strokeRect(56, 56, logical - 112, logical - 112);
 
   cCtx.strokeStyle = accentHex;
   cCtx.lineWidth = 8;
-  cCtx.strokeRect(108, 108, size - 216, size - 216);
+  cCtx.strokeRect(108, 108, logical - 216, logical - 216);
 
   const set: PBRTextureSet = {
     map: configureTexture(new THREE.CanvasTexture(colorCanvas), true, 1, 1),
     roughnessMap: configureTexture(new THREE.CanvasTexture(roughCanvas), false, 1, 1),
-    normalMap: heightToNormalTexture(heightCanvas, 1.3, 2, 2),
+    normalMap: configureTexture(new THREE.CanvasTexture(buildNormalCanvas(heightCanvas, 1.3)), false, 2, 2),
   };
   pbrCache.set(key, set);
   return set;
 }
 
 // Crisp high-DPI CanvasTexture helper for architectural signage & exhibit cards
+function makeScaledCanvas(logicalW: number, logicalH: number, scale = 0.55) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(logicalW * scale);
+  canvas.height = Math.round(logicalH * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  return { canvas, ctx };
+}
+
 function makeCrispCanvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 16;
+  tex.anisotropy = 2;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
@@ -564,10 +656,7 @@ export function createArchPlaqueTexture(opts: {
 
   const w = opts.width ?? 1536;
   const h = opts.height ?? 960;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.65);
 
   const bg = opts.dark ? "#1B1917" : "#F8F6F1";
   const fg = opts.dark ? "#F6F4EF" : "#181614";
@@ -655,10 +744,7 @@ export function createDeploymentScreenTexture(dep: Deployment): THREE.CanvasText
 
   const w = 1536;
   const h = 960;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.65);
 
   ctx.fillStyle = "#FAFAF7";
   ctx.fillRect(0, 0, w, h);
@@ -754,10 +840,7 @@ export function createCertFallbackTexture(cert: Certificate): THREE.CanvasTextur
 
   const w = 1400;
   const h = 1000;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.65);
 
   ctx.fillStyle = "#FAF8F2";
   ctx.fillRect(0, 0, w, h);
@@ -857,10 +940,7 @@ export function createProjectPanelTexture(project: FlagshipProject): THREE.Canva
 
   const w = 1400;
   const h = 1000;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.68);
 
   ctx.fillStyle = "#F8F6F0";
   ctx.fillRect(0, 0, w, h);
@@ -922,10 +1002,7 @@ export function createAchievementHonorTexture(item: AchievementItem): THREE.Canv
 
   const w = 1400;
   const h = 960;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.68);
 
   ctx.fillStyle = "#FAF7F0";
   ctx.fillRect(0, 0, w, h);
@@ -995,10 +1072,7 @@ export function createSkillBayTexture(
 
   const w = 1536;
   const h = 1152;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.65);
 
   ctx.fillStyle = "#FAF8F3";
   ctx.fillRect(0, 0, w, h);
@@ -1084,10 +1158,7 @@ export function createSingleToolPlaqueTexture(tool: SkillTool): THREE.CanvasText
 
   const w = 768;
   const h = 600;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = makeScaledCanvas(w, h, 0.65);
 
   ctx.fillStyle = "#FAF7F1";
   ctx.fillRect(0, 0, w, h);
