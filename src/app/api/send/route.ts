@@ -3,15 +3,29 @@ import { z } from "zod";
 import { PROFILE } from "@/data/profile";
 
 const ContactSchema = z.object({
-  fullName: z.string().min(2, "Please provide your name (at least 2 characters)."),
-  email: z.string().email("Please enter a valid email address."),
-  message: z.string().min(10, "Please share a short message (at least 10 characters)."),
+  fullName: z.string().trim().min(2, "Please provide your name (at least 2 characters)."),
+  email: z.string().trim().email("Please enter a valid email address."),
+  message: z.string().trim().min(10, "Please share a short message (at least 10 characters)."),
 });
 
 const rateLimit = new Map<string, { count: number; resetAt: number }>();
 
+function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "local";
+}
+
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (rateLimit.size > 500) {
+    for (const [key, val] of rateLimit) {
+      if (now > val.resetAt) rateLimit.delete(key);
+    }
+  }
   const entry = rateLimit.get(ip);
   if (!entry || now > entry.resetAt) {
     rateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
@@ -23,7 +37,7 @@ function checkRateLimit(ip: string): boolean {
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get("x-forwarded-for") ?? "local";
+    const ip = getClientIp(req);
     if (checkRateLimit(ip)) {
       return Response.json(
         { error: "Too many messages sent. Please wait a minute and try again." },

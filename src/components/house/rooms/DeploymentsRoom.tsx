@@ -145,7 +145,7 @@ export function DeploymentsRoom({ onInspect }: RoomProps) {
         eyebrow: "03 // DEPLOYMENTS OBSERVATORY",
         title: "11 Live Production Edge Services",
         subtitle: "Vercel Edge · Next.js · FastAPI · WASM · WebSockets",
-        body: "Active deployments spanning ThreatLens AI, Canarytoken deception traps, FileVerze browser WASM tools, PPT Reviewer AI, Anon Chat, and vishwak.tech.",
+        body: "Active deployments spanning ThreatLens AI, Canarytoken traps, FileVerze WASM, MailJury Courtroom, Sudarshan AI, Praetor Cyber, and vishwak.tech.",
         meta: "CLICK ANY MONITOR TO OPEN DEPLOYMENT DOSSIER & LIVE URL",
         width: 1400,
         height: 820,

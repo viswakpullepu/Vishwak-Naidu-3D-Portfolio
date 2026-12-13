@@ -315,7 +315,7 @@ export function AchievementsRoom({ onInspect }: RoomProps) {
       createArchPlaqueTexture({
         eyebrow: "05 // ACHIEVEMENTS HALL",
         title: "Honors, Hackathons & Academic Milestones",
-        subtitle: "SIH Winner  ·  98% RL Policy  ·  34 Credentials  ·  IEEE & CVR",
+        subtitle: "SIH Winner  ·  #1 CSES RL Agent  ·  34 Credentials  ·  IEEE & CVR",
         body: "Warm terracotta Venetian plaster salon celebrating competitive engineering honors, security community leadership, and academic progression at CVR College of Engineering.",
         meta: "CLICK ANY HONOR PLAQUE OR VITRINE TO VIEW TIMELINE & CREDENTIALS",
         width: 1400,

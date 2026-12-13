@@ -131,7 +131,7 @@ export const ROOMS: RoomDefinition[] = [
     subtitle: "Upper Level · Honors & Milestones",
     level: "Upper Level",
     description:
-      "Upper terracotta Venetian plaster salon celebrating the SIH Hackathon win, 98% RL tournament rate, IEEE Hyderabad Congress, and CVR honors.",
+      "Upper terracotta Venetian plaster salon celebrating the SIH Hackathon win, #1 CSES NITW RL tournament finish, IEEE Hyderabad Congress, and CVR honors.",
     startT: 0.59,
     endT: 0.72,
     focusT: 0.655,
