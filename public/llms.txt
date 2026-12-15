@@ -1,0 +1,27 @@
+# Vishwak Pullepu — 3D Architectural Residence Portfolio
+
+> Interactive Next.js and React Three Fiber 3D residence portfolio for Vishwak Pullepu (Viswak Pullepu / Vishwak Naidu), B.Tech CSE (Cybersecurity) student at CVR College of Engineering, Hyderabad.
+
+## Official Properties
+
+- [Primary Hub (vishwak.tech)](https://www.vishwak.tech/): Main portfolio, HTML resume, academics, certifications, and contact hub.
+- [3D Architectural Residence](https://vishwaknaidu.vercel.app/): Interactive two-story architectural 3D portfolio featuring room-by-room engineering exhibits.
+- [GitHub (@viswakpullepu)](https://github.com/viswakpullepu): Public source code repositories for cybersecurity, reinforcement learning, AI, and web systems.
+
+## Highlighted Exhibits
+
+- [ThreatLens](https://threatlens-sage.vercel.app): Real-time email threat detection, MIME forensics, and MITRE ATT&CK triage (SIH Internal Hackathon Winner).
+- [ShinForTheWin](https://github.com/viswakpullepu/ShinForTheWin): Rank #1 Deep Q-Network RL bot at CSES NITW Technozion '26 Arcade Hackathon.
+- [Canarytoken Pipeline](https://vwww-instagram-puce.vercel.app): Deception engineering credential traps and IP forensics.
+- [MailJury](https://wise-bell.vercel.app): Adversarial multi-agent email risk courtroom.
+- [FileVerze](https://fileverze.vercel.app): 100% client-side WebAssembly file toolkit.
+- [Sudarshan AI](https://sudarshan-ai-one.vercel.app): Cryptocurrency attribution and on-chain laundering analysis prototype.
+- [Praetor Cyber](https://praetor-cyber.vercel.app): Tactical cybersecurity learning portal.
+- [BOUU Music Player](https://bouu-gamma.vercel.app): High-fidelity Web Audio DSP player.
+
+## Key Facts
+
+- Canonical Name: Vishwak Pullepu
+- Alternate Names: Viswak Pullepu, Vishwak Naidu, Vishwak Naidu Pullepu, viswakpullepu
+- Education: B.Tech CSE (Cybersecurity), CVR College of Engineering, Hyderabad (2025-2029)
+- Email: viswakpullepu1@gmail.com
