@@ -61,6 +61,9 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  verification: {
+    google: "WabVCi-sAdi9wF72pNg7aBLPgO6DxzBkvD0X7gJLXXc",
+  },
   openGraph: {
     type: "profile",
     locale: "en_IN",
