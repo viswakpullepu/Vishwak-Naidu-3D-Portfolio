@@ -20,13 +20,13 @@ export const DEPLOYMENTS: Deployment[] = [
   {
     id: "threatlens",
     name: "ThreatLens AI Radar",
-    url: "https://threatlens-sage.vercel.app",
+    url: "https://threatlens-gen.vercel.app",
     githubUrl: "https://github.com/viswakpullepu/threatlens",
     status: "Ready",
     framework: "Next.js / Python / MITRE ATT&CK",
     category: "Security & AI",
     region: "bom1 (Mumbai)",
-    domain: "threatlens-sage.vercel.app",
+    domain: "threatlens-gen.vercel.app",
     image: "/assets/projects/threatlens.png",
     accent: "#B45309",
     summary:
@@ -36,13 +36,13 @@ export const DEPLOYMENTS: Deployment[] = [
   {
     id: "canarytoken",
     name: "Canarytoken Intrusion Trap",
-    url: "https://vwww-instagram-puce.vercel.app",
+    url: "https://canarytoken.vercel.app",
     githubUrl: "https://github.com/viswakpullepu/Canarytoken",
     status: "Ready",
     framework: "TypeScript / Docker / Linux",
     category: "Security & AI",
     region: "bom1 (Mumbai)",
-    domain: "vwww-instagram-puce.vercel.app",
+    domain: "canarytoken.vercel.app",
     accent: "#0F766E",
     summary:
       "Enterprise deception orchestration deploying credential traps across databases, file trees, and SMB shares for instant breach detection.",

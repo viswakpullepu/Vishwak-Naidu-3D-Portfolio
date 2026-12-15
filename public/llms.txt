@@ -10,11 +10,13 @@
 
 ## Highlighted Exhibits
 
-- [ThreatLens](https://threatlens-sage.vercel.app): Real-time email threat detection, MIME forensics, and MITRE ATT&CK triage (SIH Internal Hackathon Winner).
+- [ThreatLens](https://threatlens-gen.vercel.app/): Real-time email threat detection, MIME forensics, and MITRE ATT&CK triage (SIH Internal Hackathon Winner).
 - [ShinForTheWin](https://github.com/viswakpullepu/ShinForTheWin): Rank #1 Deep Q-Network RL bot at CSES NITW Technozion '26 Arcade Hackathon.
-- [Canarytoken Pipeline](https://vwww-instagram-puce.vercel.app): Deception engineering credential traps and IP forensics.
+- [Canarytoken Pipeline](https://canarytoken.vercel.app/): Deception engineering credential traps and IP forensics.
 - [MailJury](https://wise-bell.vercel.app): Adversarial multi-agent email risk courtroom.
-- [FileVerze](https://fileverze.vercel.app): 100% client-side WebAssembly file toolkit.
+- [FileVerze](https://fileverze.vercel.app/): 100% client-side WebAssembly file toolkit.
+- [Real Magic 3D Concept](https://reddietcoke.vercel.app/): Unofficial interactive 3D WebGL beverage can showcase.
+- [Galaxy S25 Ultra Concept](https://samsungs25.vercel.app/): Unofficial interactive product showcase concept.
 - [Sudarshan AI](https://sudarshan-ai-one.vercel.app): Cryptocurrency attribution and on-chain laundering analysis prototype.
 - [Praetor Cyber](https://praetor-cyber.vercel.app): Tactical cybersecurity learning portal.
 - [BOUU Music Player](https://bouu-gamma.vercel.app): High-fidelity Web Audio DSP player.

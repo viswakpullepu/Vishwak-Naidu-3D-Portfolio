@@ -37,7 +37,7 @@ export const GREATEST_PROJECTS: FlagshipProject[] = [
     ],
     stack: ["Next.js", "React", "Python", "Docker", "Tailwind CSS"],
     github: "https://github.com/viswakpullepu/threatlens",
-    live: "https://threatlens-sage.vercel.app",
+    live: "https://threatlens-gen.vercel.app",
     image: "/assets/projects/threatlens.png",
     sculptureType: "sih-trophy",
   },
@@ -93,7 +93,7 @@ export const GREATEST_PROJECTS: FlagshipProject[] = [
     ],
     stack: ["TypeScript", "Python", "Docker", "Linux", "Next.js"],
     github: "https://github.com/viswakpullepu/Canarytoken",
-    live: "https://vwww-instagram-puce.vercel.app",
+    live: "https://canarytoken.vercel.app",
     sculptureType: "canary-shield",
   },
   {
